@@ -10,7 +10,7 @@ SHELL_PID=""
 # (CI containers), capability reports about absent system services, and Qt's
 # animation timer noting it was already stopped when a dialog window closes.
 # shellcheck disable=SC2034  # used by the tests that source this file
-ENV_ONLY_WARNINGS='textinput|pipewire|wl_keyboard.leave|mpris.watcher: Could not connect to DBus|bloom capability: [a-z-]+ (missing|degraded)|QUnifiedTimer::stopAnimationDriver: driver is not running'
+ENV_ONLY_WARNINGS='textinput|pipewire|wl_keyboard.leave|mpris.watcher: Could not connect to DBus|bloom capability: [a-z-]+ (missing|degraded)|QUnifiedTimer::stopAnimationDriver: driver is not running|Quickshell was built against Qt [0-9.]+ but the system has updated to Qt [0-9.]+ without rebuilding the package'
 
 bloom_env() {
 	# systemd --user is reached through the session's own runtime dir.
