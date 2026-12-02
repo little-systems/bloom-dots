@@ -107,7 +107,7 @@ def as_root():
 
 def require_arch():
     release = Path(os.environ.get("BLOOM_OS_RELEASE", "/etc/os-release")).read_text()
-    if not re.search(r'^ID=["\']?arch["\']?$', release, re.M):
+    if not re.search(r'^ID=["\']?(arch|archarm)["\']?$', release, re.M):
         raise Failure("installation currently supports Arch Linux; no files were changed")
 
 
