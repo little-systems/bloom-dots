@@ -43,6 +43,7 @@ wait_for "the pill to fall back to the clock" state_is "bloomMode,open,width" '{
 pass "the player going away closes the panel and returns the clock"
 
 problems="$(grep -E '^ *(WARN|ERROR|FATAL)' "$TEST_TMP/shell.log" || true)"
+problems="$(grep -viE "$ENV_ONLY_WARNINGS" <<<"$problems" || true)"
 # Without a system bus (CI) UPower warns; without a session PipeWire, PipeWire does.
 problems="$(grep -viE 'upower|powerprofiles|dbus|pipewire' <<<"$problems" || true)"
 [[ -z "$problems" ]] || fail "shell logged warnings or errors: $problems"

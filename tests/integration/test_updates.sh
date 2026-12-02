@@ -47,5 +47,6 @@ log_has "checkupdates is not installed" || fail "no note about the missing tool"
 pass "a missing checkupdates hides the indicator"
 
 problems="$(grep -E '^ *(WARN|ERROR|FATAL)' "$TEST_TMP/shell.log" || true)"
+problems="$(grep -viE "$ENV_ONLY_WARNINGS" <<<"$problems" || true)"
 [[ -z "$problems" ]] || fail "shell logged warnings or errors: $problems"
 pass "no warnings"

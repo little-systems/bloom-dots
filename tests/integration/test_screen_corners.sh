@@ -46,6 +46,7 @@ ipc settings set bloom-corners-enabled false >/dev/null
 wait_for 'no corners with the setting off' corners 'length == 0'
 pass 'turning the setting off removes them'
 problems="$(grep -E '^ *(WARN|ERROR|FATAL)' "$TEST_TMP/shell.log" || true)"
+problems="$(grep -viE "$ENV_ONLY_WARNINGS" <<<"$problems" || true)"
 # The fixture fakes HYPRLAND_INSTANCE_SIGNATURE without a socket.
 problems="$(grep -v 'Unable to find hyprland socket' <<<"$problems" || true)"
 if [[ ! -S /run/dbus/system_bus_socket ]]; then

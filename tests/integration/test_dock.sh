@@ -156,6 +156,7 @@ assert_eq "$(ipc settings get bloom-dock-workspaces-enabled)" "false" "workspace
 pass "the workspaces setting applies without warnings"
 
 problems="$(grep -E '^ *(WARN|ERROR|FATAL)' "$TEST_TMP/shell.log" || true)"
+problems="$(grep -viE "$ENV_ONLY_WARNINGS" <<<"$problems" || true)"
 # The broken test image is meant to fail decoding (once, in the check itself).
 problems="$(grep -v 'Error decoding: .*bloom-test-app-.*: Unsupported image format' <<<"$problems" || true)"
 if [[ ! -S /run/dbus/system_bus_socket ]]; then

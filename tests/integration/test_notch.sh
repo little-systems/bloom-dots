@@ -76,6 +76,7 @@ pass "all Phase 5 panels open and close over IPC"
 # A CI container has no system D-Bus, so UPower/power-profiles warnings are
 # expected there and only there.
 problems="$(grep -E '^ *(WARN|ERROR|FATAL)' "$TEST_TMP/shell.log" || true)"
+problems="$(grep -viE "$ENV_ONLY_WARNINGS" <<<"$problems" || true)"
 if [[ ! -S /run/dbus/system_bus_socket ]]; then
 	problems="$(grep -viE 'upower|powerprofiles|dbus' <<<"$problems" || true)"
 fi

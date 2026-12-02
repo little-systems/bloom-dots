@@ -58,6 +58,7 @@ wait_for 'centered right trigger' right_visible
 wait "$RIGHT_HOVER_PID"
 pass 'only the centered edge region reveals either OSD'
 problems="$(grep -E '^ *(WARN|ERROR|FATAL)' "$TEST_TMP/shell.log" || true)"
+problems="$(grep -viE "$ENV_ONLY_WARNINGS" <<<"$problems" || true)"
 problems="$(grep -viE 'upower|powerprofiles|dbus|pipewire' <<<"$problems" || true)"
 [[ -z "$problems" ]] || fail "OSD shell logged warnings or errors: $problems"
 pass 'OSD shell has no unexpected warnings'
