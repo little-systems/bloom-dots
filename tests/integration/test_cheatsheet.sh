@@ -27,5 +27,5 @@ pass "opening reads the live binds"
 assert_eq "$(ipc cheatsheet close)" "ok" "close"
 assert_eq "$(ipc cheatsheet state | jq .opened)" "false" "closed"
 pass "it closes"
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire"; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"

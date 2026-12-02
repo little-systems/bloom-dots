@@ -75,5 +75,5 @@ ipc launcher toggle >/dev/null
 ipc launcher search ':grinning' >/dev/null
 assert_eq "$(ipc launcher state | jq -r '.results[0].id')" "😀" "emoji by name"
 ipc launcher close >/dev/null
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire"; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"

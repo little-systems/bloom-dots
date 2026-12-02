@@ -61,5 +61,5 @@ pass "the Integrations page connects and disconnects Claude in an isolated confi
 assert_eq "$(call tab about)" "ok" "switch tab"
 assert_eq "$(call state | jq -r .tab)" "about" "tab"
 pass "tabs switch"
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire"; then fail "app log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "app log has warnings"; fi
 pass "no warnings or errors in the app log"

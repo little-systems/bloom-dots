@@ -113,7 +113,7 @@ pkill -f "$TEST_TMP/bin/fake-agent"
 session_lost() { ipc bluetooth state | jq -e '.lookFailed' >/dev/null; }
 wait_for "the lost session reported" session_lost
 pass "a session that dies is reported, not waited on for ever"
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -v textinput; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -v -E "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"
 
 # A stopped NetworkManager or BlueZ is reported as a missing service, not as

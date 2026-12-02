@@ -31,5 +31,5 @@ wait_for "the move dispatched" grep -q 'dispatch hl.dsp.window.move({ workspace 
 pass "a drag's move dispatches without following the window"
 assert_eq "$(ipc overview move 'x; bad' 4)" "invalid" "a bad address is refused"
 assert_eq "$(ipc overview close)" "ok" "close"
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire"; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"

@@ -64,5 +64,5 @@ assert_eq "$(ipc switcher reveal 10 "0xa1,0xb2" 1)" "stale" "a late reveal"
 ipc switcher hide 11 >/dev/null
 pass "a held swipe's card shows at once, and steps keep it"
 
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire"; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"

@@ -90,5 +90,5 @@ pass "apps follow Light without changing the wallpaper"
 # finish before cleanup removes the throwaway home beneath its writer.
 wait_for "the app theme writes to finish" flock -n "$XDG_STATE_HOME/bloom/app-themes/.lock" true
 
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire|clip.mp4"; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS|clip.mp4"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"

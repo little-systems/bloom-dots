@@ -46,5 +46,5 @@ assert_eq "$(ipc lock state | jq -c .)" '{"enabled":false,"locked":false}' "lock
 assert_eq "$(ipc lock lock)" "off" "the lock refuses while its module is off"
 assert_eq "$(ipc region run screenshot)" "off" "region tools refuse while their module is off"
 pass "the lock stays out of the way while it's off"
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire"; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"

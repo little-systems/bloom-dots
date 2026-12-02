@@ -96,5 +96,5 @@ if [[ -n "${BLOOM_AGENT_BADGE_SCREENSHOT:-}" ]]; then grim -o HEADLESS-1 "$BLOOM
 python3 -I "$ROOT/tests/integration/vpointer.py" 1920 1080 "$badge_x" "$badge_y" click 0
 wait_for "the badge click to replay the attention alert" active_is attention ""
 pass "attention stays accessible through a real click on its badge"
-if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "textinput|pipewire"; then fail "shell log has warnings"; fi
+if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"
