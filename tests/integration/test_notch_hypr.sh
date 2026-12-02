@@ -24,6 +24,6 @@ sleep 4
 warnings="$(grep -cE '^ *WARN.*bloom hypr' "$TEST_TMP/shell.log" || true)"
 (( warnings <= 1 )) || fail "expected at most one hypr warning, got $warnings"
 # Quickshell itself notes the missing socket once; nothing may repeat.
-repeated="$(grep -E '^ *(WARN|ERROR)' "$TEST_TMP/shell.log" | sort | uniq -d || true)"
+repeated="$(grep -E '^ *(WARN|ERROR)' "$TEST_TMP/shell.log" | grep -viE "$ENV_ONLY_WARNINGS" | sort | uniq -d || true)"
 [[ -z "$repeated" ]] || fail "repeated log lines: $repeated"
 pass "a stale Hyprland signature warns at most once and smart mode stays usable"

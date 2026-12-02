@@ -36,5 +36,6 @@ grep -q "CALL Pause" "$TEST_TMP/busy.log" || fail "toggle not sent"
 log_has "RESULT after title=Busy Song (Next) playing=false position>=42=" || fail "state after control"
 pass "seek, next and play/pause reach the player, and Media follows its state"
 
-if grep -E '^ *(WARN|ERROR)' "$TEST_TMP/shell.log"; then fail "harness logged warnings"; fi
+problems="$(grep -E '^ *(WARN|ERROR|FATAL)' "$TEST_TMP/shell.log" | grep -viE "$ENV_ONLY_WARNINGS" || true)"
+[[ -z "$problems" ]] || fail "harness logged warnings: $problems"
 pass "no warnings"
