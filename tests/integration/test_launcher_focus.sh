@@ -18,7 +18,6 @@ for _ in {1..12}; do
 	sleep 0.08
 done
 sleep 0.5
-if grep -E 'enableSurface.*has focus|WARN|ERROR' "$TEST_TMP/shell.log" | grep -v pipewire; then
-	fail 'launcher focus changed on an unfocused Wayland surface'
-fi
+problems="$(grep -E 'enableSurface.*has focus|WARN|ERROR|FATAL' "$TEST_TMP/shell.log" | grep -viE "$ENV_ONLY_WARNINGS" || true)"
+[[ -z "$problems" ]] || fail "launcher focus changed on an unfocused Wayland surface: $problems"
 pass 'rapid launcher opening and closing has no focus warnings'
