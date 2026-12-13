@@ -1,16 +1,19 @@
 // System counters for the status widgets (Bloom read the same from Windows).
 // `parse` takes SystemStats' command output: /proc/stat, /proc/meminfo,
-// /proc/net/dev and `df` free bytes, separated by lines of "---".
+// /proc/net/dev and `df` available/total bytes plus optional GPU load, separated by lines of "---".
 
 function parse(text) {
 	const parts = text.split(/^---$/m);
 	if (parts.length < 4)
 		return null;
 	const cpu = _cpu(parts[0]);
-	const disk = Number(parts[3].trim());
+	const [disk, total] = parts[3].trim().split(/\s+/).map(Number);
+	const gpu = (parts[4] || "").trim().split(/\s+/).filter(v => /^\d+$/.test(v) && Number(v) <= 100).map(Number);
 	if (!cpu || !isFinite(disk))
 		return null;
-	return { cpu: cpu, mem: _mem(parts[1]), net: _net(parts[2]), diskAvail: disk };
+	return { cpu: cpu, mem: _mem(parts[1]), net: _net(parts[2]), diskAvail: disk,
+		diskTotal: total || 0, cores: (parts[0].match(/^cpu\d+\s/gm) || []).length,
+		gpu: gpu.length ? Math.max(...gpu) : null };
 }
 
 function _cpu(s) {
@@ -76,4 +79,16 @@ function formatBytes(bytes) {
 	if (bytes < 1024 * 1024)
 		return `${(bytes / 1024).toFixed(1)}K`;
 	return `${(bytes / (1024 * 1024)).toFixed(1)}M`;
+}
+
+// The System panel uses spaced units and a different precision from the strip.
+function panelBytes(bytes) {
+	if (!isFinite(bytes) || bytes <= 0) return "0 B";
+	const units = ["B", "KB", "MB", "GB", "TB"];
+	let unit = 0;
+	while (bytes >= 1024 && unit < units.length - 1) {
+		bytes /= 1024;
+		unit++;
+	}
+	return bytes.toFixed(unit === 0 || bytes >= 100 ? 0 : 1) + " " + units[unit];
 }

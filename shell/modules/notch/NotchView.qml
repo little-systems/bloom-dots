@@ -9,6 +9,7 @@ import "music.js" as Music
 import "pulses.js" as Pulses
 import "panels.js" as Panels
 import "shelf.js" as Shelf
+import "../../services/agents.js" as Agents
 import "../../common/render"
 import "../../common/i18n"
 
@@ -145,8 +146,18 @@ Item {
 	}
 	property var privacy: ({ microphone: false, screen: false })
 	property var agentActivity: null
-	property var agentAttention: []
-	signal agentReplayRequested()
+	// Every agent session (urgent first) and the unread ones (Bloom useAgentAlerts).
+	property var agentSessions: []
+	property var agentUnread: []
+	signal agentFocusRequested(var entry)
+	// The live activity's session list (Bloom agentSessionsExpanded): it
+	// belongs to the live pill, so a panel, the player or losing the active
+	// session collapses it, as does the pointer leaving.
+	property bool agentSessionsExpanded: false
+	onAgentVisibleChanged: if (!root.agentVisible) root.agentSessionsExpanded = false
+	// Unread sessions other than the one the pill already shows.
+	readonly property var agentVisibleUnread: root.agentUnread.filter(e => !root.agentActivity
+		|| e.agent !== root.agentActivity.agent || e.session !== root.agentActivity.session)
 	readonly property Item agentBubbleHit: agentBubble.hitEnabled ? agentBubble : null
 	property real agentNow: 0
 	property bool agentLightTheme: false
@@ -159,14 +170,18 @@ Item {
 	// Bloom peeks a hidden notch for as long as the alert shows.
 	onDeviceAlertChanged: if (root.deviceAlert && root.mode === "peek") root.peek(root.deviceAlert.connected === false ? 2600 : 4200)
 	signal panelRemembered(string panel)
+	// Settings can remove the current tool panel while it is open.
+	onEnabledPanelsChanged: {
+		if (Panels.ORDER.includes(root.panel) && !Panels.available(root.enabledPanels).includes(root.panel))
+			root.openPanel("");
+	}
+
 	function openPanel(name) {
 		if (root.lockPreparing || root.sessionLocked) return "locked";
 		const choice = name || Panels.opening(root.lastPanel, root.defaultPanel, root.rememberPanel, root.enabledPanels);
 		if (!choice) return "no enabled panels";
 		if (Panels.ORDER.indexOf(choice) < 0 && choice !== "wifi" && choice !== "bluetooth" && choice !== "shelf") return "unknown panel";
-		if (Panels.ORDER.indexOf(choice) >= 0 && root.enabledPanels[choice] === false
-			&& !(choice === "command-center" && Panels.available(root.enabledPanels).length === 1
-				&& Panels.available(root.enabledPanels)[0] === "command-center")) return "panel disabled";
+		if (Panels.ORDER.indexOf(choice) >= 0 && !Panels.available(root.enabledPanels).includes(choice)) return "panel disabled";
 		if ((choice === "wifi" || choice === "bluetooth") && root.enabledPanels["command-center"] === false) return "panel disabled";
 		root.open = false;
 		root.panel = choice;
@@ -259,7 +274,7 @@ Item {
 	readonly property int widgetCount: root.widgets.left.length + root.widgets.right.length
 	readonly property var target: Logic.geometry(
 		{ ready: root.ready, visible: root.surfaceVisible, hidden: root.hidden, expanded: root.expanded, impacted: root.impacted },
-		(root.panel ? Panels.size(root.panel, root.calendarRows, root.devicesHeight, root.shelfCount) : root.alertVisible ? { width: 330, height: 76 } : root.agentVisible ? { width: agentRow.desiredWidth, height: agentRow.height } : {
+		(root.panel ? Panels.size(root.panel, root.calendarRows, root.devicesHeight, root.shelfCount) : root.alertVisible ? { width: 330, height: 76 } : root.agentVisible ? Agents.pillSize(agentRow.desiredWidth, root.agentSessions.length, root.agentSessionsExpanded) : {
 			width: Music.contentWidth({
 				open: root.open, mode: root.bloomMode, hovered: root.statusHover, onStatusHover: root.musicOnHover,
 				layout: root.layout, visualizer: root.visualizerEnabled, playing: root.media.isPlaying,
@@ -429,7 +444,7 @@ Item {
 			overlapped: root.overlapped, visible: root.surfaceVisible,
 			sessionLocked: root.sessionLocked, lockPreparing: root.lockPreparing, userVisible: root.userVisible,
 			width: root.target.width, height: root.target.height, y: root.target.y,
-			bloomMode: root.bloomMode, open: root.open, panel: root.panel, panelScroll: root.panelScroll, shelfBubble: root._showShelfBubble && !root.alertVisible, musicBubble: root._showMusicBubble, agentBadge: agentBubble.shown, agentBadgeAt: agentBubble.hitEnabled ? root._fromPillCentre(agentBubble) : null, deviceAlert: root.deviceAlert,
+			bloomMode: root.bloomMode, open: root.open, panel: root.panel, panelScroll: root.panelScroll, shelfBubble: root._showShelfBubble && !root.alertVisible, musicBubble: root._showMusicBubble, agentBadge: agentBubble.shown, agentBadgeAt: agentBubble.hitEnabled ? root._fromPillCentre(agentBubble) : null, agentSessionsExpanded: root.agentSessionsExpanded, deviceAlert: root.deviceAlert,
 			pulse: root.pulse, updateDot: root.updates.available && root.updateIndicator
 		};
 	}
@@ -527,6 +542,7 @@ Item {
 			scriptedPanelClose.stop();
 			root.edgeArmed = false;
 		} else if (!activityHandoff.running) {
+			root.agentSessionsExpanded = false;
 			root.open = false;
 			// Bloom's handleMouseLeave: a panel closes as the pointer leaves,
 			// unless it's being typed into; then it closes once released.
@@ -791,6 +807,7 @@ Item {
 							Behavior on scale { NumberAnimation { duration: Tokens.music.collapsedArt.appearMs; easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0, 0.58, 1, 1, 1] } }
 
 							// Bloom .album-art { cursor: pointer }
+							HoverHint { text: root.media.title || I18n.t("ui.app.openMusic"); detail: root.media.artist || ""; art: root.media.artUrl || "" }
 							HoverHandler { id: artHover; cursorShape: Qt.PointingHandCursor }
 
 							// Bloom's .album-art-glow-bg: the art itself, rounded, blurred
@@ -952,12 +969,19 @@ Item {
 				id: agentRow
 				objectName: "agentActivity"
 				width: parent.width
-				y: Math.max(0, (parent.height - height) / 2)
+				// The compact row sits at the top of the expanded list.
+				height: root.agentSessionsExpanded ? Math.max(36, parent.height) : 36
+				y: root.agentSessionsExpanded ? 0 : Math.max(0, (parent.height - height) / 2)
 				entry: root.agentVisible ? root.agentActivity : null
+				sessions: root.agentSessions
+				expanded: root.agentSessionsExpanded
 				now: root.agentNow
 				light: root.agentLightTheme
 				ink: root.textColor
 				mutedInk: root.textMuted
+				badgeFill: root.bgExpanded
+				onToggleRequested: root.agentSessionsExpanded = !root.agentSessionsExpanded
+				onFocusRequested: session => root.agentFocusRequested(session)
 			}
 			DeviceAlert {
 				id: alertSurface
@@ -1002,20 +1026,21 @@ Item {
 
 		ActivityBubble {
 			id: agentBubble
-			objectName: "agentAttentionBubble"
+			objectName: "agentUnreadBubble"
 			leading: true
-			shown: root._showActivities && root.agentAttention.length > 0
-				&& root.agentActivity?.kind !== "attention" && !root.alertVisible
+			shown: root._showActivities && root.agentVisibleUnread.length > 0
+				&& !root.agentSessionsExpanded && !root.alertVisible
 			x: pillArea.x - width - (root._showShelfBubble ? shelfBubble.width + 16 : 8)
 			y: pillArea.y + 3
 			color: root.statusHover ? root.bgExpanded : root.bg
-			ink: "#e9b873"
+			// Bloom .agent-bubble: the top unread session's status colour.
+			ink: Agents.kindColor(root.agentVisibleUnread[0]?.kind === "attention" || root.agentVisibleUnread[0]?.kind === "error" ? root.agentVisibleUnread[0].kind : "ready", root.agentLightTheme)
 			contentPadding: 8
-			agent: root.agentAttention[0]?.agent ?? ""
+			agent: root.agentVisibleUnread[0]?.agent ?? ""
 			light: root.agentLightTheme
-			label: String(root.agentAttention.length)
-			description: I18n.tCount("agentActivity.attentionBadge", root.agentAttention.length)
-			onActivated: root.agentReplayRequested()
+			label: String(root.agentVisibleUnread.length)
+			description: I18n.tCount("agentActivity.unreadBadge", root.agentVisibleUnread.length)
+			onActivated: if (root.agentVisibleUnread.length) root.agentFocusRequested(root.agentVisibleUnread[0])
 		}
 
 		ActivityBubble {
@@ -1029,7 +1054,7 @@ Item {
 			ink: root.textColor
 			icon: "inbox"
 			label: String(root.shelfCount)
-			description: I18n.tCount("linux.notch.openShelf", root.shelfCount)
+			description: I18n.tCount("ui.app.openShelfCount", root.shelfCount)
 			onActivated: { activityHandoff.restart(); root.openPanel("shelf"); }
 		}
 		ActivityBubble {
@@ -1080,9 +1105,30 @@ Item {
 
 		StatusTooltip {
 			id: tooltip
+			z: 20
+			expanded: root.open || root.panel !== ""
 			bg: root.bgExpanded
 			textColor: root.textColor
 			pillBottom: yS.value + hS.value
+			pillLeft: pillArea.x
+			pillRight: pillArea.x + pillArea.width
+		}
+
+		Connections {
+			target: HoverHints
+			function onPreviewChanged() {
+				let item = HoverHints.anchor;
+				while (item && item !== root) item = item.parent;
+				if (item !== root || !root.surfaceVisible) {
+					if (tooltip._hintOwned) tooltip.hideNow();
+					return;
+				}
+				tooltip.text = HoverHints.text;
+				tooltip.detail = HoverHints.detail;
+				tooltip.art = HoverHints.art;
+				tooltip.showFor(HoverHints.anchor);
+				tooltip._hintOwned = true;
+			}
 		}
 
 		// Edge reveal band (Wayland stand-in for Bloom's top-edge hook).
@@ -1182,6 +1228,11 @@ Item {
 			sourceComponent: StatusWidget {
 				id: w
 				widgetId: slot.modelData
+				clickable: root.enabledPanels.system === true && ["cpu", "ram", "disk", "net"].includes(slot.modelData)
+				onActivated: {
+					tooltip.hideNow();
+					root.openPanel("system");
+				}
 				textColor: root.textColor
 				battery: root.battery
 				icon: {
@@ -1221,6 +1272,8 @@ Item {
 					if (w.hovered) {
 						if (slot.modelData === "battery")
 							root.batteryHovered();
+						tooltip.detail = "";
+						tooltip.art = "";
 						tooltip.text = w.tip;
 						tooltip.showFor(w);
 					} else {

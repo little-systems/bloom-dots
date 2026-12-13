@@ -1,4 +1,5 @@
 import QtQuick
+import "../../common/i18n"
 import QtQuick.Effects
 import "../../common"
 import "../../common/tokens.js" as Tokens
@@ -149,6 +150,7 @@ Item {
 
 					PressArea {
 						objectName: "mixerButton"
+				tooltipText: I18n.t("notch.music.audioOutput")
 						visible: root.mixerAvailable
 						width: 20
 						height: 20

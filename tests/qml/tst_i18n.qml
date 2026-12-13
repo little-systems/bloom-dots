@@ -20,6 +20,7 @@ TestCase {
 		compare(Logic.resolveLanguage("system", { LANG: "ru_RU.UTF-8" }), "ru");
 		compare(Logic.resolveLanguage("system", { LC_ALL: "pt_BR.UTF-8", LANG: "en_US.UTF-8" }), "pt-BR");
 		compare(Logic.resolveLanguage("system", { LC_MESSAGES: "fr_FR.UTF-8", LANG: "en_US.UTF-8" }), "fr");
+		compare(Logic.resolveLanguage("system", { LANG: "it_IT.UTF-8" }), "it");
 		compare(Logic.resolveLanguage("system", { LANG: "pt" }), "pt-PT");
 		compare(Logic.resolveLanguage("system", { LANG: "de_DE.UTF-8" }), "en");
 		compare(Logic.resolveLanguage("system", {}), "en");
@@ -36,6 +37,7 @@ TestCase {
 		compare([0, 1, 2].map(n => Logic.pluralCategory("pt-PT", n)), ["other", "one", "other"]);
 		compare([0, 1, 2].map(n => Logic.pluralCategory("en", n)), ["other", "one", "other"]);
 		compare([0, 1, 2].map(n => Logic.pluralCategory("es", n)), ["other", "one", "other"]);
+		compare([0, 1, 2].map(n => Logic.pluralCategory("it", n)), ["other", "one", "other"]);
 	}
 
 	function test_translate() {

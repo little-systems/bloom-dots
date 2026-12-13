@@ -1,6 +1,6 @@
 .pragma library
 
-// Agent live activities (Bloom agentAlerts.ts and agent_alerts.rs at 63a9bf5).
+// Agent live activities (Bloom agentAlerts.ts at cb6e139, agent_alerts.rs at 63a9bf5).
 // Events arrive from `bloom agent-hook` over IPC; nothing here touches disk.
 
 var AGENTS = ["claude", "codex", "opencode"];
@@ -8,6 +8,8 @@ var KINDS = ["working", "ready", "attention", "error", "resolved", "stopped"];
 var ACTIVITIES = ["thinking", "reading", "editing", "running", "working", "checking"];
 var FIELDS = ["agent", "session", "project", "kind", "activity", "at", "pid", "started", "transcript"];
 var MAX_PAYLOAD = 4096;
+// Product names, never translated (Bloom AGENT_NAMES).
+var NAMES = { claude: "Claude Code", codex: "Codex", opencode: "OpenCode" };
 
 var EMPTY = { entries: [], active: null };
 
@@ -64,59 +66,116 @@ function ordered(order, key, at) {
 function sameSession(a, b) { return a.agent === b.agent && a.session === b.session; }
 function fresh(entry, now) { return now - entry.received < (entry.kind === "working" ? 86400000 : 600000); }
 
+function priority(entry) {
+	return { attention: 0, error: 1, ready: 2, working: 3 }[entry.kind] ?? 4;
+}
+
+// Urgent sessions first, then the most recent update.
+function sessions(entries) {
+	return entries.slice().sort(function (a, b) { return priority(a) - priority(b) || b.received - a.received; });
+}
+
+function unread(entries) {
+	return sessions(entries.filter(function (e) { return e.unread; }));
+}
+
+// A lone attention state stays in the pill until the agent resumes or exits.
+function holdSoleAttention(entries, active) {
+	return entries.filter(function (e) { return !e.ended; }).length === 1
+		&& !!active && active.kind === "attention" && active.unread && !active.ended;
+}
+
+// Keep active, unread and working sessions when the queue is full.
+function bound(entries, keep) {
+	if (entries.length <= 12)
+		return entries;
+	var removable = entries.filter(function (e) {
+		return e !== keep && !e.unread && e.kind !== "working" && e.kind !== "attention";
+	});
+	var removed = removable.slice(0, entries.length - 12);
+	var bounded = entries.filter(function (e) { return removed.indexOf(e) < 0; });
+	return bounded.length > 12 ? bounded.slice(-12) : bounded;
+}
+
+function withActive(entries, active) {
+	return { entries: entries, active: active && entries.indexOf(active) >= 0 ? active : null };
+}
+
 function reduce(state, action) {
 	switch (action.type) {
 	case "clear":
 		return EMPTY;
 	case "prune": {
 		var kept = state.entries.filter(function (e) { return fresh(e, action.now); });
-		return { entries: kept, active: state.active && kept.indexOf(state.active) >= 0 ? state.active : null };
+		return withActive(kept, state.active);
 	}
 	case "receive": {
 		var alert = action.alert, now = action.now;
 		var previous = state.entries.filter(function (e) { return sameSession(e, alert); })[0];
 		if (previous && previous.kind === alert.kind && previous.activity === alert.activity && now - previous.received < 2000)
 			return state;
-		var entries = state.entries.filter(function (e) { return !sameSession(e, alert) && fresh(e, now); });
+		var rest = state.entries.filter(function (e) { return !sameSession(e, alert) && fresh(e, now); });
+		var active = state.active;
+		if (alert.kind === "resolved") {
+			if (active && sameSession(active, alert))
+				active = null;
+			return withActive(bound(rest, active), active);
+		}
+		if (alert.kind === "stopped") {
+			// A response that was ready before its process exited is still
+			// worth reviewing; an interrupted working/attention session is not.
+			var retained = previous && (previous.kind === "ready" || previous.kind === "error")
+				? Object.assign({}, previous, { ended: true }) : null;
+			if (active && sameSession(active, alert))
+				active = retained;
+			return withActive(bound(retained ? rest.concat([retained]) : rest, retained), active);
+		}
 		var continuing = previous && (previous.kind === "working" || previous.kind === "attention");
+		// A duplicate completion after the user acknowledged it stays read;
+		// a new turn clears unread through its working event.
+		var isUnread = alert.kind === "working" ? false : previous && previous.kind === alert.kind ? previous.unread : true;
 		var next = { agent: alert.agent, session: alert.session, project: alert.project, kind: alert.kind,
-			received: now, started: continuing ? previous.started : now, shown: false };
+			received: now, started: continuing ? previous.started : now, shown: false, unread: isUnread, ended: false };
 		if (alert.activity !== undefined)
 			next.activity = alert.activity;
-		var removed = alert.kind === "resolved" || alert.kind === "stopped";
-		if (!removed)
-			entries.push(next);
-		var active = state.active;
 		if (active && sameSession(active, alert))
-			active = removed ? null : next;
-		else if (active && active.kind === "working" && !removed && alert.kind !== "working")
 			active = next;
-		var bounded = entries.slice(-12);
-		return { entries: bounded, active: active && bounded.indexOf(active) >= 0 ? active : null };
+		else if (active && active.kind === "working" && alert.kind !== "working")
+			active = next;
+		return withActive(bound(rest.concat([next]), active || next), active);
 	}
 	case "present": {
 		if (state.active)
 			return state;
 		var live = state.entries.filter(function (e) { return fresh(e, action.now); });
 		var pick = live.filter(function (e) { return !e.shown && e.kind === "attention"; })[0]
-			|| live.filter(function (e) { return !e.shown && e.kind !== "working"; })[0]
+			|| live.filter(function (e) { return !e.shown && (e.kind === "ready" || e.kind === "error"); })[0]
 			|| live.filter(function (e) { return e.kind === "working"; })[0];
 		return { entries: live, active: pick || null };
 	}
 	case "finish": {
 		if (!state.active || state.active.kind === "working")
 			return state;
-		var shownEntries = [];
-		state.entries.forEach(function (e) {
-			if (e !== state.active)
-				shownEntries.push(e);
-			else if (e.kind === "attention")
-				shownEntries.push(Object.assign({}, e, { shown: true }));
-		});
-		return { active: null, entries: shownEntries };
+		var done = state.active;
+		var liveEntries = state.entries.filter(function (e) { return !e.ended; });
+		var onlyLive = liveEntries.length === 1 && liveEntries[0] === done;
+		var onlyEntry = state.entries.length === 1 && state.entries[0] === done;
+		// A lone result has nowhere else to live; acknowledge it instead of
+		// leaving a side bubble after the toast. Multiple sessions still queue
+		// their unread results for the bubble.
+		var acknowledge = (done.kind === "ready" || done.kind === "error") && (onlyLive || onlyEntry);
+		return { active: null, entries: state.entries.map(function (e) {
+			return e === done ? Object.assign({}, e, { shown: true, unread: acknowledge ? false : e.unread }) : e;
+		}) };
 	}
-	case "replay":
-		return { entries: state.entries, active: action.entry };
+	case "focus": {
+		var entry = state.entries.filter(function (e) { return sameSession(e, action.entry); })[0];
+		if (!entry)
+			return state;
+		// Attention remains unread until the agent resumes or exits.
+		var focused = Object.assign({}, entry, { shown: true, unread: entry.kind === "attention" ? entry.unread : false });
+		return { entries: state.entries.map(function (e) { return e === entry ? focused : e; }), active: focused };
+	}
 	case "dismiss":
 		return { entries: state.entries.filter(function (e) { return !sameSession(e, action.entry); }),
 			active: state.active && sameSession(state.active, action.entry) ? null : state.active };
@@ -263,9 +322,32 @@ function formatElapsed(started, now) {
 	return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
-// Logo + status form one group; reserve a 24px gap before the elapsed time.
-function activityWidth(statusWidth, elapsedWidth) {
-	return Math.max(224, Math.ceil(32 + 20 + 8 + statusWidth + 24 + elapsedWidth));
+// Control + status + elapsed. The 8 is the gap after the agent control.
+var MAX_ACTIVITY_WIDTH = 456;
+function activityWidth(controlWidth, statusWidth, elapsedWidth) {
+	return Math.min(MAX_ACTIVITY_WIDTH, Math.max(240, Math.ceil(32 + controlWidth + 8 + statusWidth + 24 + elapsedWidth)));
+}
+
+// The expanded live activity grows by its fixed rows (Bloom App.tsx).
+var SESSIONS_MIN_WIDTH = 400;
+var SESSION_ROW_HEIGHT = 42;
+var SESSIONS_MAX_ROWS = 4;
+var SESSIONS_CHROME = 11;
+function sessionsHeight(count) {
+	return 36 + SESSIONS_CHROME + Math.min(count, SESSIONS_MAX_ROWS) * SESSION_ROW_HEIGHT;
+}
+
+// The pill around the live activity: Bloom's fit width plus its 24px.
+function pillSize(fitWidth, count, expanded) {
+	var open = expanded && count > 0;
+	return { width: open ? Math.max(fitWidth + 24, SESSIONS_MIN_WIDTH) : fitWidth + 24, height: open ? sessionsHeight(count) : 36 };
+}
+
+// Session status colours (Bloom AgentAlert.css), dark then light theme.
+function kindColor(kind, light) {
+	var dark = { ready: "#8ee0c4", attention: "#e9b873", error: "#ef9292", working: "#aeb8c8" };
+	var lite = { ready: "#147a63", attention: "#8a5a12", error: "#a33a3a", working: "#5f6878" };
+	return (light ? lite : dark)[kind] || "";
 }
 
 // The working label's light sweep (Bloom AgentAlert.css): period and the

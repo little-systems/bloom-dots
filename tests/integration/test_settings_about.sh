@@ -12,7 +12,7 @@ start_sway
 export HOME="$TEST_TMP/home"
 mkdir -p "$XDG_CONFIG_HOME/bloom" "$HOME" "$TEST_TMP/exports"
 printf '{"bloom-weather-enabled":false,"bloom-theme-mode":"dark"}' > "$XDG_CONFIG_HOME/bloom/settings.json"
-cp -r "$ROOT/shell" "$TEST_TMP/harness"
+cp -R "$ROOT/shell" "$TEST_TMP/harness"
 cp "$ROOT/VERSION" "$TEST_TMP/VERSION"
 APP="$TEST_TMP/harness/settings-app.qml"
 # Reach native dialogs via the same handlers as the two About row signals.

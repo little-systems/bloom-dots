@@ -11,8 +11,8 @@ QtObject {
 	property real fontScale: 1
 	// bloom-reduce-motion: springs land at once. shell.qml sets it.
 	property bool reduceMotion: false
-	// The previous Bloom motion remains available only through settings.json.
-	property string animationStyle: "macos"
+	// Windows Bloom springs are the default across the shell and Settings.
+	property string animationStyle: "bloom"
 	readonly property bool macMotion: animationStyle === "macos"
 
 	function texture(width, height) {

@@ -2,8 +2,8 @@ import QtQuick
 import "render"
 import "tokens.js" as Tokens
 
-// Mac-style entrances keep text and layout steady: a short fade, slight
-// scale and a small slide. Config-only Bloom mode restores the size morph.
+// Windows Bloom entrances use the imported size morph and spring bounce.
+// The optional macos style uses a short fade, slight scale and small slide.
 Spring {
 	id: root
 	readonly property bool stableLayout: Render.macMotion

@@ -15,6 +15,10 @@ Item {
 	// The desktop id; Bloom Settings draws its sliders icon larger.
 	property string appId: ""
 	property string iconSource: ""
+	// A Lucide glyph instead of an image (Bloom's tray toggle: ChevronUp,
+	// 24 px in the text colour, turned 180° over 160 ms while its popup is open).
+	property string glyph: ""
+	property real glyphRotation: 0
 	property int windows: 0
 	property bool backgroundDot: false
 	property bool present: true
@@ -168,10 +172,21 @@ Item {
 				asynchronous: true
 			}
 
+			SvgIcon {
+				objectName: "dock-glyph"
+				anchors.centerIn: parent
+				visible: root.glyph !== ""
+				name: root.glyph || "chevron-up"
+				size: 24
+				color: root.textColor
+				rotation: root.glyphRotation
+				Behavior on rotation { NumberAnimation { duration: Render.reduceMotion ? 0 : 160; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1] } }
+			}
+
 			Text {
 				objectName: "dock-fallback"
 				anchors.centerIn: parent
-				visible: !image.visible
+				visible: !image.visible && root.glyph === ""
 				text: root.name.slice(0, 1).toUpperCase()
 				color: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, Tokens.dock.fallback.opacity)
 				font.family: Fonts.familyFor(Font.DemiBold)
@@ -219,7 +234,7 @@ Item {
 		y: -Tokens.dock.tooltip.offset
 		z: 1
 		width: label.implicitWidth + 2 * Tokens.dock.tooltip.paddingH
-		height: label.implicitHeight + 2 * Tokens.dock.tooltip.paddingV
+		height: label.implicitHeight + Tokens.dock.tooltip.paddingV
 		radius: Tokens.dock.tooltip.radius
 		color: root.tooltipBg
 		border.width: root.light ? 1 : 0
@@ -244,7 +259,8 @@ Item {
 
 		Text {
 			id: label
-			anchors.centerIn: parent
+			anchors.horizontalCenter: parent.horizontalCenter
+			y: Tokens.dock.tooltip.paddingV
 			text: root.name
 			color: root.tooltipText
 			font.family: Fonts.family

@@ -21,7 +21,14 @@ Row {
 	spacing: Tokens.statusStrip.itemGap
 	height: 14
 
-	HoverHandler { id: hover }
+	property bool clickable: false
+	signal activated()
+	HoverHandler { id: hover; cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor }
+	TapHandler {
+		enabled: root.clickable
+		gesturePolicy: TapHandler.ReleaseWithinBounds
+		onTapped: root.activated()
+	}
 
 	BatteryIcon {
 		visible: root.widgetId === "battery"
@@ -47,7 +54,7 @@ Row {
 		anchors.verticalCenterOffset: 0.5
 		text: root.label
 		color: root.textColor
-		opacity: Tokens.statusStrip.labelOpacity
+		opacity: root.clickable && root.hovered ? 1 : Tokens.statusStrip.labelOpacity
 		font.family: Fonts.familyFor(Font.Medium)
 		font.pixelSize: Fonts.px(Tokens.statusStrip.labelSize)
 		font.weight: Font.Medium

@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/services/agents.js" as Agents
 
-// Agent sessions (Bloom agentAlerts.ts and agent_alerts.rs at 63a9bf5).
+// Agent sessions (Bloom agentAlerts.ts and its tests at cb6e139, agent_alerts.rs at 63a9bf5).
 TestCase {
 	name: "AgentAlerts"
 
@@ -48,7 +48,8 @@ TestCase {
 		compare(Agents.holdMs(s.active.kind), 4000);
 		compare(Agents.holdMs("attention"), 8000);
 		s = Agents.reduce(s, { type: "finish" });
-		compare([s.active, s.entries.length], [null, 0]);
+		compare([s.active, s.entries.length, s.entries[0].shown, s.entries[0].unread], [null, 1, true, false],
+			"a lone response is acknowledged after its toast");
 		s = receive(s, alert("working"), 20000);
 		s = Agents.reduce(s, { type: "present", now: 20000 });
 		compare(s.active.started, 20000, "new work resets it");
@@ -130,8 +131,132 @@ TestCase {
 
 	function test_elapsedAndWidth() {
 		compare(Agents.formatElapsed(0, 65999), "1:05");
-		compare(Agents.activityWidth(40, 30), 224);
-		compare(Agents.activityWidth(120, 40), Math.ceil(32 + 20 + 8 + 120 + 24 + 40));
+		compare(Agents.formatElapsed(1000, 0), "0:00");
+		compare(Agents.formatElapsed(1000, 3662000), "61:01");
+		compare(Agents.activityWidth(28, 84, 34), 240);
+		compare(Agents.activityWidth(28, 120, 34), 246);
+		compare(Agents.activityWidth(20, 0, 34), 240);
+		compare(Agents.activityWidth(100, 400, 100), 456);
+		compare(Agents.activityWidth(20, 0, 200), 284);
+	}
+
+	// Bloom App.tsx: the pill is the fit width plus 24; expanded, at least 400
+	// wide and 36 + 11 + 42 per row (four at most).
+	function test_pillSize() {
+		compare(Agents.pillSize(240, 1, false), { width: 264, height: 36 });
+		compare(Agents.pillSize(240, 2, true), { width: 400, height: 36 + 11 + 84 });
+		compare(Agents.pillSize(440, 9, true), { width: 464, height: 36 + 11 + 168 });
+		compare(Agents.pillSize(240, 0, true), { width: 264, height: 36 });
+	}
+
+	// Bloom scripts/agentAlerts.test.ts at cb6e139.
+	function s(session, kind) { return alert(kind || "ready", { session: session }); }
+	function find(state, session) { return state.entries.filter(e => e.session === session)[0]; }
+
+	function test_attentionFirstWhileReadyStaysAvailable() {
+		let st = receive(Agents.EMPTY, s("ready"), 1000);
+		st = receive(st, s("approval", "attention"), 1000);
+		st = Agents.reduce(st, { type: "present", now: 1001 });
+		compare(st.active.session, "approval");
+		st = Agents.reduce(st, { type: "finish" });
+		compare([find(st, "approval").shown, find(st, "approval").unread], [true, true]);
+		st = Agents.reduce(st, { type: "present", now: 1002 });
+		compare(st.active.session, "ready");
+		st = Agents.reduce(st, { type: "finish" });
+		compare(st.entries.map(e => e.session).sort(), ["approval", "ready"]);
+		verify(st.entries.every(e => e.unread));
+		compare(Agents.reduce(st, { type: "present", now: 1003 }).active, null, "finished responses are not presented again");
+	}
+
+	function test_resumedSessionClears() {
+		let st = receive(Agents.EMPTY, s("s1", "attention"), 1000);
+		st = Agents.reduce(st, { type: "present", now: 1001 });
+		compare(receive(st, s("s1", "resolved"), 2000), Agents.EMPTY);
+	}
+
+	function test_focusAndDismiss() {
+		let st = receive(Agents.EMPTY, s("s1", "attention"), 1000);
+		st = Agents.reduce(st, { type: "present", now: 1001 });
+		st = Agents.reduce(st, { type: "finish" });
+		st = Agents.reduce(st, { type: "focus", entry: st.entries[0] });
+		compare(st.active.session, "s1");
+		compare(Agents.reduce(st, { type: "dismiss", entry: st.entries[0] }), Agents.EMPTY);
+		compare(Agents.reduce(st, { type: "prune", now: 601000 }), Agents.EMPTY);
+	}
+
+	function test_finishedResponseStaysUnreadBesideLiveWork() {
+		let st = receive(Agents.EMPTY, s("s1", "working"), 1000);
+		st = receive(st, s("s2", "working"), 1100);
+		st = Agents.reduce(st, { type: "present", now: 1001 });
+		compare(st.active.session, "s1");
+		st = receive(st, s("s1", "ready"), 2000);
+		st = Agents.reduce(st, { type: "finish" });
+		compare(st.active, null);
+		verify(find(st, "s1").unread);
+		compare(find(st, "s2").kind, "working");
+	}
+
+	function test_attentionStaysUnreadAfterFocus() {
+		let st = receive(Agents.EMPTY, s("approval", "attention"), 1000);
+		st = Agents.reduce(st, { type: "present", now: 1001 });
+		st = Agents.reduce(st, { type: "finish" });
+		st = Agents.reduce(st, { type: "focus", entry: st.entries[0] });
+		verify(st.entries[0].unread);
+		st = receive(st, s("ready"), 2000);
+		st = Agents.reduce(st, { type: "focus", entry: find(st, "ready") });
+		verify(!find(st, "ready").unread);
+		verify(find(st, "approval").unread);
+	}
+
+	function test_readyOutlivesItsProcess() {
+		let st = receive(Agents.EMPTY, s("finished"), 1000);
+		st = receive(st, s("finished", "stopped"), 3000);
+		compare(st.entries.map(e => [e.kind, e.ended, e.unread]), [["ready", true, true]]);
+		st = receive(st, s("interrupted", "working"), 4000);
+		st = receive(st, s("interrupted", "stopped"), 5000);
+		compare(st.entries.map(e => e.session), ["finished"]);
+	}
+
+	function test_sessionsByUrgency() {
+		let st = receive(Agents.EMPTY, s("working", "working"), 1000);
+		st = receive(st, s("ready"), 2000);
+		st = receive(st, s("approval", "attention"), 3000);
+		st = receive(st, s("error", "error"), 4000);
+		compare(Agents.sessions(st.entries).map(e => e.session), ["approval", "error", "ready", "working"]);
+		compare(Agents.unread(st.entries).map(e => e.session), ["approval", "error", "ready"]);
+		st = Agents.reduce(st, { type: "focus", entry: find(st, "ready") });
+		compare(Agents.sessions(st.entries).map(e => e.session), ["approval", "error", "ready", "working"], "focus doesn't reorder");
+	}
+
+	function test_loneAttentionHoldsThePill() {
+		let a = receive(Agents.EMPTY, s("s1", "attention"), 1000);
+		a = Agents.reduce(a, { type: "present", now: 1001 });
+		verify(Agents.holdSoleAttention(a.entries, a.active));
+		a = Agents.reduce(a, { type: "focus", entry: a.entries[0] });
+		verify(Agents.holdSoleAttention(a.entries, a.active));
+		let r = Agents.reduce(receive(Agents.EMPTY, s("s1"), 1000), { type: "present", now: 1001 });
+		verify(!Agents.holdSoleAttention(r.entries, r.active));
+		let two = receive(Agents.EMPTY, s("s1", "attention"), 1000);
+		two = receive(two, s("s2", "working"), 2000);
+		verify(!Agents.holdSoleAttention(two.entries, two.active));
+		const old = Object.assign(s("old"), { started: 1, received: 2, shown: true, unread: false, ended: true });
+		const current = Object.assign(s("current", "attention"), { started: 3, received: 4, shown: false, unread: true });
+		verify(Agents.holdSoleAttention([old, current], current));
+	}
+
+	function test_anExitedOrphanStopsHoldingTheNotch() {
+		let st = receive(Agents.EMPTY, s("old", "working"), 1000);
+		st = receive(st, s("live", "working"), 1000);
+		st = receive(st, s("live"), 2000);
+		st = Agents.reduce(st, { type: "present", now: 2001 });
+		compare(st.active.session, "live");
+		st = Agents.reduce(st, { type: "finish" });
+		st = Agents.reduce(st, { type: "present", now: 6001 });
+		compare(st.active.session, "old");
+		st = receive(st, s("old", "stopped"), 7000);
+		compare(st.active, null);
+		compare(Agents.reduce(st, { type: "present", now: 7001 }).active, null);
+		compare(st.entries.map(e => e.session), ["live"]);
 	}
 
 	function test_verifiedRecordsTheFirstEventOnly() {

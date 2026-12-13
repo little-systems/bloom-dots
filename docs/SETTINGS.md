@@ -6,8 +6,8 @@ Settings live in `~/.config/bloom/settings.json` (`$XDG_CONFIG_HOME/bloom/settin
 
 | Key | Type | Default | Allowed | Description |
 |---|---|---|---|---|
-| `bloom-language` | enum | `"system"` | `system`, `en`, `ru`, `fr`, `es`, `pt-BR`, `pt-PT` | Display language. system follows LC_ALL, LC_MESSAGES, then LANG. Changes apply live. Untranslated text uses English, message by message; translations are Bloom's (shared) plus Linux-only text in shell/i18n/linux. |
-| `bloom-animation-style` | enum | `"macos"` | `macos`, `bloom` | Animation style (config only). macos uses restrained fade, scale and slide entrances with springs that settle without bounce throughout the shell. bloom restores the previous size morphs and spring bounce. Reduce Motion skips movement. |
+| `bloom-language` | enum | `"system"` | `system`, `en`, `it`, `ru`, `fr`, `es`, `pt-BR`, `pt-PT` | Display language. system follows LC_ALL, LC_MESSAGES, then LANG. Changes apply live. Untranslated text uses English, message by message; translations are Bloom's (shared) plus Linux-only text in shell/i18n/linux. |
+| `bloom-animation-style` | enum | `"bloom"` | `macos`, `bloom` | Animation style (config only). bloom uses the Windows Bloom size morphs and spring bounce throughout the shell. macos uses restrained fade, scale and slide entrances with springs that settle without bounce. Reduce Motion skips movement. |
 | `bloom-theme-mode` | enum | `"dark"` | `dark`, `light`, `custom`, `adaptive` | Theme mode. Adaptive follows the wallpaper. |
 | `bloom-theme-color` | color | `"#007aff"` | `#rgb` or `#rrggbb` | Accent colour for the custom theme (#rgb or #rrggbb). |
 | `bloom-theme-opacity` | number | `0.8` | 0.6 to 1 | Opacity of Bloom surfaces, including open panels, from 0.6 to 1. Lower values fall back to the default. Application opacity is unchanged. |
@@ -19,8 +19,9 @@ Settings live in `~/.config/bloom/settings.json` (`$XDG_CONFIG_HOME/bloom/settin
 | `bloom-calendar-enabled` | bool | `true` | `true`, `false` | Show the Calendar and timer panel in the notch. |
 | `bloom-calendar-monday-first` | bool | `false` | `true`, `false` | Start calendar weeks on Monday; Sunday remains the default. Grid padding and notch height follow this setting. |
 | `bloom-notch-command-center-enabled` | bool | `true` | `true`, `false` | Show Command Center and its Wi-Fi/Bluetooth subpanels in the notch. |
+| `bloom-notch-system-enabled` | bool | `false` | `true`, `false` | Show the System panel and open it from CPU, memory, disk and network widgets. |
 | `bloom-notch-devices-enabled` | bool | `true` | `true`, `false` | Show the Connected Devices panel in the notch. |
-| `bloom-notch-default-panel` | enum | `"calendar"` | `calendar`, `command-center`, `devices` | Tool panel opened by clicking the collapsed notch when panel memory is off or unavailable. |
+| `bloom-notch-default-panel` | enum | `"calendar"` | `calendar`, `command-center`, `system`, `devices` | Tool panel opened by clicking the collapsed notch when panel memory is off or unavailable. |
 | `bloom-notch-panel-memory` | bool | `true` | `true`, `false` | Reopen the last used notch tool panel. |
 | `bloom-shelf-persist` | bool | `false` | `true`, `false` | Keep Shelf items across shell restarts in local state. |
 | `bloom-status-widgets` | widgets | `{"left":["weather"],"right":["battery"]}` | `{"left": [...], "right": [...]}` of `weather`, `battery`, `cpu`, `ram`, `disk`, `net` | Widgets in the hovered status strip, left and right of the clock. |
@@ -49,6 +50,8 @@ Settings live in `~/.config/bloom/settings.json` (`$XDG_CONFIG_HOME/bloom/settin
 | `bloom-dock-workspaces-enabled` | bool | `true` | `true`, `false` | Show this monitor's workspaces at the start of the dock (Hyprland). |
 | `bloom-dock-preview-enabled` | bool | `true` | `true`, `false` | Show live previews of an app's windows after hovering its dock icon. |
 | `bloom-dock-show-background-apps` | bool | `true` | `true`, `false` | Keep apps in the dock after they close to the system tray. When disabled, unpinned tray-only apps disappear; pinned apps keep their gray dot. |
+| `bloom-dock-show-hidden-icons` | bool | `false` | `true`, `false` | Add an upward-arrow button at the right end of the dock. Its attached popup shows tray icons not already in the dock: left-click activates one, right-click opens its menu. Unpinned apps that only run in the background move there; pin an app to keep it in the dock. |
+| `bloom-dock-hidden-background-paths` | ids | `[]` | desktop ids, up to 256 | Desktop ids of apps kept out of the dock while they have no open window. Set from an unpinned app's menu; clear with Bloom Options → Show Hidden Background Apps. |
 | `bloom-dock-extras-position` | enum | `"off"` | `off`, `left`, `right` | Show drive, trash and folder extras beside the dock apps. |
 | `bloom-dock-extras-drives` | bool | `true` | `true`, `false` | Include removable and user-mounted drives in dock extras. |
 | `bloom-dock-extras-recycle-bin` | bool | `true` | `true`, `false` | Include the XDG trash in dock extras. |

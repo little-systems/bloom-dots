@@ -82,10 +82,15 @@ assert_eq "$(ipc agents event '{"agent":"claude","session":"s9","project":"p","k
 pass "events with anything off the allow-list are refused"
 ipc agents event '{"agent":"claude","session":"s1","project":"bloom","kind":"attention"}' >/dev/null
 wait_for "the attention alert" active_is attention ""
+# A lone attention state holds the pill (Bloom #436); a second session's
+# result lets both step aside into the unread badge.
+ipc agents event '{"agent":"codex","session":"s2","project":"dots","kind":"ready"}' >/dev/null
 # The badge's real centre once it takes clicks (its width follows the fonts),
 # from the screen-centred pill.
 badge_shown() { ipc notch state | jq -e '.[0].agentBadge and .[0].agentBadgeAt != null' >/dev/null; }
-WAIT_S=12 wait_for "the persistent attention badge" badge_shown
+WAIT_S=20 wait_for "the persistent unread badge" badge_shown
+unread_two() { state | jq -e '.unread == 2 and .sessions == 2' >/dev/null; }
+unread_two || fail "both results should wait unread"
 # It slides in: click once its centre holds still.
 badge_at() { ipc notch state | jq -c '.[0].agentBadgeAt'; }
 badge_settled() { local a; a="$(badge_at)"; sleep 0.25; [[ "$a" == "$(badge_at)" ]]; }
@@ -94,7 +99,7 @@ badge_x="$(ipc notch state | jq -r '960 + .[0].agentBadgeAt.dx | round')"
 badge_y="$(ipc notch state | jq -r '.[0].agentBadgeAt.y | round')"
 if [[ -n "${BLOOM_AGENT_BADGE_SCREENSHOT:-}" ]]; then grim -o HEADLESS-1 "$BLOOM_AGENT_BADGE_SCREENSHOT"; fi
 python3 -I "$ROOT/tests/integration/vpointer.py" 1920 1080 "$badge_x" "$badge_y" click 0
-wait_for "the badge click to replay the attention alert" active_is attention ""
-pass "attention stays accessible through a real click on its badge"
+wait_for "the badge click to focus the attention session" active_is attention ""
+pass "unread results stay reachable through a real click on their badge"
 if grep -E "WARN|ERROR" "$TEST_TMP/shell.log" | grep -vE "$ENV_ONLY_WARNINGS"; then fail "shell log has warnings"; fi
 pass "no warnings or errors in the shell log"

@@ -1,4 +1,5 @@
 import QtQuick
+import "../../common/i18n"
 import QtQuick.Effects
 import "../../common"
 import "../../common/tokens.js" as Tokens
@@ -207,6 +208,7 @@ Item {
 
 			PressArea {
 				objectName: "speakerButton"
+				tooltipText: I18n.t("notch.music.volume")
 				x: 0
 				y: root._c.controlsAbove + (root._c.playBox - height) / 2
 				width: root._c.sideIcon + 2 * root._c.buttonPadding
@@ -276,6 +278,7 @@ Item {
 
 			PressArea {
 				objectName: "mixerButton"
+				tooltipText: I18n.t("notch.music.audioOutput")
 				visible: root.mixerAvailable
 				anchors.right: parent.right
 				y: root._c.controlsAbove + (root._c.playBox - height) / 2

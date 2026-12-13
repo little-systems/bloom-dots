@@ -124,7 +124,7 @@ Item {
 			icon: "bloom-bluetooth"
 			status: !root.bluetoothPowered ? I18n.t("notch.commandCenter.off")
 				: root.bluetoothNames.length === 1 ? root.bluetoothNames[0]
-				: root.bluetoothNames.length > 1 ? `${root.bluetoothNames.length} connected`
+				: root.bluetoothNames.length > 1 ? I18n.tCount("ui.app.connectedCount", root.bluetoothNames.length)
 				: I18n.t("notch.commandCenter.on")
 			active: root.bluetoothPowered
 			hasMore: true
@@ -159,6 +159,7 @@ Item {
 
 		CcRoundButton {
 			objectName: "round-dnd"
+			accessibleName: I18n.t("notch.commandCenter.focusDnd", { state: I18n.t(root.dnd ? "notch.commandCenter.on" : "notch.commandCenter.off") })
 			x: 0
 			theme: root.theme
 			icon: "bloom-moon"
@@ -169,6 +170,7 @@ Item {
 
 		CcRoundButton {
 			objectName: "round-energy"
+			accessibleName: I18n.t("notch.commandCenter.energySaver", { state: I18n.t(root.energySaver ? "notch.commandCenter.on" : "notch.commandCenter.off") })
 			x: roundRow.step
 			theme: root.theme
 			icon: "bloom-battery-saver"
@@ -179,6 +181,7 @@ Item {
 
 		CcRoundButton {
 			objectName: "round-restart"
+			accessibleName: I18n.t("notch.commandCenter.restartBloom")
 			x: roundRow.step * 2
 			theme: root.theme
 			icon: "bloom-reload"
@@ -196,6 +199,7 @@ Item {
 
 		CcRoundButton {
 			objectName: "round-settings"
+			accessibleName: I18n.t("notch.commandCenter.bloomSettings")
 			x: roundRow.step * 4
 			theme: root.theme
 			icon: "bloom-settings"
@@ -205,6 +209,7 @@ Item {
 
 		CcRoundButton {
 			objectName: "round-power"
+			accessibleName: I18n.t("linux.session.sessionPower")
 			x: roundRow.step * 5
 			theme: root.theme
 			icon: "power"

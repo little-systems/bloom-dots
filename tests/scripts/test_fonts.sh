@@ -14,7 +14,7 @@ covers() {
 		[[ -n "$lo" ]] || continue
 		hi=${hi:-$lo}
 		if (( code >= 16#$lo && code <= 16#$hi )); then echo yes; break; fi
-	done | grep -q yes
+	done | grep yes >/dev/null
 }
 
 for weight in 400 500 600 700; do

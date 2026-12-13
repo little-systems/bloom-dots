@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../../shell/common/render"
 import "../../shell/modules/notch"
 
 Item {
@@ -65,23 +66,60 @@ Item {
 
 		function centre(v) { return { x: 500, y: v.target.height / 2 }; }
 
-		function test_attentionBadgeReplaysAndStaysBesideShelf() {
-			const entry = { agent: "codex", kind: "attention", started: 0, received: 1 };
-			const v = make({ shelfCount: 2, agentAttention: [entry] });
+		function test_unreadBadgeFocusesAndStaysBesideShelf() {
+			const entry = { agent: "codex", session: "a", kind: "attention", started: 0, received: 1, unread: true };
+			const v = make({ shelfCount: 2, agentUnread: [entry] });
 			settle(v);
-			const badge = findChild(v, "agentAttentionBubble");
+			const badge = findChild(v, "agentUnreadBubble");
 			verify(v.stateObject().agentBadge);
 			const shelf = findChild(v, "shelfBubble");
 			verify(badge.x + badge.width < shelf.x);
-			const replay = createTemporaryObject(spyComponent, host, { target: v, signalName: "agentReplayRequested" });
+			compare(badge.ink, Qt.color("#e9b873"));
+			const focus = createTemporaryObject(spyComponent, host, { target: v, signalName: "agentFocusRequested" });
 			badge.activated();
-			compare(replay.count, 1);
+			compare(focus.count, 1);
+			compare(focus.signalArguments[0][0].session, "a");
+			// The session the pill already shows isn't counted beside it.
 			v.agentActivity = entry;
 			verify(!v.stateObject().agentBadge);
 			v.agentActivity = null;
 			verify(v.stateObject().agentBadge);
-			v.agentAttention = [];
+			v.agentUnread = [Object.assign({}, entry, { kind: "ready" })];
+			compare(badge.ink, Qt.color("#8ee0c4"));
+			v.agentUnread = [];
 			verify(!v.stateObject().agentBadge);
+		}
+
+		// Bloom #436: the agent control expands every session under the live pill.
+		function test_agentSessionsExpandAndCollapse() {
+			const v = make({});
+			settle(v);
+			const sessions = [
+				{ agent: "claude", session: "a", project: "bloom", kind: "attention", started: 0, received: 1, unread: true },
+				{ agent: "codex", session: "b", project: "dots", kind: "working", activity: "editing", started: 0, received: 1, unread: false },
+				{ agent: "opencode", session: "c", project: "web", kind: "ready", started: 0, received: 1, unread: true }];
+			v.agentSessions = sessions;
+			v.agentUnread = [sessions[0], sessions[2]];
+			v.agentActivity = sessions[1];
+			const row = findChild(v, "agentActivity");
+			const count = findChild(row, "sessionCount");
+			tryVerify(() => count.visible, 1000, "the collapsed control counts the sessions");
+			compare(v.target.height, 36);
+			compare(v.target.width, row.desiredWidth + 24);
+			verify(v.stateObject().agentBadge);
+			row.toggleRequested();
+			verify(v.agentSessionsExpanded);
+			compare(v.target.height, 36 + 11 + 3 * 42);
+			compare(v.target.width, Math.max(400, row.desiredWidth + 24));
+			verify(!count.visible);
+			verify(!v.stateObject().agentBadge, "the bubble steps aside while the list is open");
+			const list = findChild(row, "sessionRows");
+			compare(list.count, 3);
+			const focus = createTemporaryObject(spyComponent, host, { target: v, signalName: "agentFocusRequested" });
+			row.focusRequested(sessions[2]);
+			compare(focus.signalArguments[0][0].session, "c");
+			v.agentActivity = null;
+			verify(!v.agentSessionsExpanded, "losing the live activity collapses it");
 		}
 
 		function test_agentActivitySharesTheNotchWithMusicAndPanels() {
@@ -92,7 +130,7 @@ Item {
 			const row = findChild(v, "agentActivity");
 			compare(v.bloomMode, "agent");
 			compare(v.target.height, 36);
-			compare(v.target.width, 224);
+			compare(v.target.width, 264, "Bloom's 240 minimum plus the pill's 24");
 			compare(row.label, "Editing");
 			verify(v.stateObject().musicBubble);
 			mouseClick(v, 500, 18);
@@ -212,6 +250,39 @@ Item {
 			compare(findChild(v, "widget-battery"), null);
 			verify(findChild(v, "widget-weather") !== null);
 			compare(v.target.width, 300, "width still counts configured widgets, as Bloom");
+		}
+
+		function test_activityHoverPreview() {
+			const v = make({ shelfCount: 3 });
+			settle(v);
+			const bubble = findChild(v, "shelfBubble");
+			tryCompare(bubble, "opacity", 1, 1000);
+			const p = bubble.mapToItem(v, bubble.width / 2, bubble.height / 2);
+			mouseMove(v, p.x, p.y);
+			const tip = findChild(v, "statusTooltip");
+			verify(!tip.shown, "previews wait for a deliberate hover");
+			tryCompare(tip, "shown", true, 1000);
+			compare(tip.text, bubble.description);
+			verify(tip.x >= 0 && tip.x + tip.width <= 1000, "preview stays on the surface");
+			mouseMove(v, 500, 400);
+			tryCompare(tip, "shown", false, 1000);
+		}
+
+		function test_systemShortcut() {
+			const v = make({ widgets: { left: ["cpu"], right: ["net"] } });
+			settle(v);
+			compare(v.openPanel("system"), "panel disabled");
+			v.enabledPanels = { system: true };
+			mouseMove(v, 500, 18);
+			tryCompare(v, "statusHover", true, 500);
+			wait(600);
+			const w = findChild(v, "widget-cpu");
+			verify(w.clickable);
+			const p = w.mapToItem(v, w.width / 2, w.height / 2);
+			mouseClick(v, p.x, p.y);
+			compare(v.panel, "system");
+			v.enabledPanels = { system: false, calendar: false, devices: false };
+			compare(v.panel, "command-center");
 		}
 
 		function test_tooltipAfterDelay() {

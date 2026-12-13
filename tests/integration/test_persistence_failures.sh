@@ -10,7 +10,7 @@ cleanup_permissions() {
 trap cleanup_permissions EXIT
 HARNESS="$TEST_TMP/harness"
 mkdir -p "$HARNESS" "$XDG_CONFIG_HOME/bloom" "$XDG_STATE_HOME/bloom"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$HARNESS/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$HARNESS/"
 cp "$ROOT/tests/integration/persistence-failure-harness.qml" "$HARNESS/shell.qml"
 printf '{"bloom-theme-mode":"dark"}\n' > "$XDG_CONFIG_HOME/bloom/settings.json"
 printf '{"initial":true}\n' > "$XDG_STATE_HOME/bloom/failure.json"

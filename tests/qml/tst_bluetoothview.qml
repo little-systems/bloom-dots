@@ -169,7 +169,8 @@ Item {
 			const p = list.mapToItem(host, 100, 60);
 			mouseWheel(host, p.x, p.y, 0, -240);
 			tryVerify(() => view.contentY > 50, 1000, "the wheel scrolls");
-			tryVerify(() => Math.abs(view.contentY - 200) < 0.2, 2000, "glide settles before refresh");
+			tryCompare(part(list, "glide"), "_driving", false, 2000, "glide settles before refresh");
+			compare(view.contentY, 200);
 			const y = view.contentY;
 			v.nearby = many(0);
 			v.nearby = many(1);

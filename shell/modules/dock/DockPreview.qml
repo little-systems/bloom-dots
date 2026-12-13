@@ -38,7 +38,7 @@ Item {
 
 	width: Math.min(Tokens.dock.preview.maxVisible, candidates.length) * Tokens.dock.preview.width
 		+ Math.max(0, Math.min(Tokens.dock.preview.maxVisible, candidates.length) - 1) * Tokens.dock.preview.gap
-	height: 166
+	height: Tokens.dock.preview.imageHeight + 34
 	visible: opened && candidates.length > 0
 	opacity: visible ? 1 : 0
 	Behavior on opacity { NumberAnimation { duration: Tokens.dock.preview.motionMs } }

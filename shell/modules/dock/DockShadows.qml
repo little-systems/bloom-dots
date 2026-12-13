@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import "../../common"
 import "../../common/tokens.js" as Tokens
 
-// The dock menu's and Add App's shadows, in their own click-through layer
+// The dock menu's, Add App's and the hidden tray's shadows, in their own click-through layer
 // beside the dock's. Hyprland blurs the dock layer behind every pixel above
 // its ignore_alpha (0.2), shadows included, so a shadow drawn there ends in a
 // hard-edged blurred band; this layer has no blur rule. Same edges and height
@@ -32,6 +32,12 @@ PanelWindow {
 
 		ShadowMirror {
 			target: win.view.popupCardItem
+			offset.y: Tokens.dock.popup.shadow.y
+			blur: Tokens.dock.popup.shadow.blur
+			color: Qt.rgba(0, 0, 0, Tokens.dock.popup.shadow.alpha)
+		}
+		ShadowMirror {
+			target: win.view.trayPopupCardItem
 			offset.y: Tokens.dock.popup.shadow.y
 			blur: Tokens.dock.popup.shadow.blur
 			color: Qt.rgba(0, 0, 0, Tokens.dock.popup.shadow.alpha)

@@ -96,6 +96,7 @@ Item {
 		function test_typingIgnoresHoverUntilThePointerMoves() {
 			const p = make();
 			waitForRendering(host);
+			tryCompare(p.cardItem.transform[0], "yScale", 1, 2000);
 			const row = findChild(p, "addapp-row-gimp");
 			const at = row.mapToItem(host, 60, row.height / 2);
 			mouseMove(host, at.x, at.y);
@@ -108,6 +109,14 @@ Item {
 			compare(p.selectedIndex, 0);
 			mouseMove(host, at.x + 20, at.y);
 			tryVerify(() => p.selectedIndex !== 0, 500);
+		}
+
+		function test_shortListEndsAtItsLastItem() {
+			const p = make();
+			tryCompare(p.cardItem.transform[0], "yScale", 1, 2000);
+			const last = findChild(p, "addapp-row-kitty");
+			fuzzyCompare(last.mapToItem(p, 0, last.height).y, p.height, 0.1,
+				"no empty strip below a short list");
 		}
 
 		function test_escapeCloses() {

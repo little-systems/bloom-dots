@@ -14,7 +14,7 @@ bloom_env
 start_sway
 H="$TEST_TMP/harness"
 mkdir -p "$H" "$XDG_CONFIG_HOME/bloom" "$TEST_TMP/pam" "$TEST_TMP/bin"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/assets" "$H/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/assets" "$H/"
 cp "$ROOT/tests/integration/lock-harness.qml" "$H/shell.qml"
 python3 - "$TEST_TMP/wall.png" <<'PY'
 import struct, sys, zlib

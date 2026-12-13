@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 bloom_env
 H="$TEST_TMP/harness"
 mkdir -p "$H" "$TEST_TMP/bin" "$XDG_CONFIG_HOME/bloom"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/settings" "$ROOT/shell/scripts" "$H/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/settings" "$ROOT/shell/scripts" "$H/"
 cp "$ROOT/tests/integration/compositor-store-harness.qml" "$H/shell.qml"
 printf '{"bloom-weather-enabled":false}' > "$XDG_CONFIG_HOME/bloom/settings.json"
 export BLOOM_COMPOSITOR_TEST_VALUE="$TEST_TMP/gap"

@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 bloom_env
 mkdir -p "$TEST_TMP/harness"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/scripts" "$TEST_TMP/harness/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/scripts" "$TEST_TMP/harness/"
 cp "$ROOT/tests/integration/dock-tray-harness.qml" "$TEST_TMP/harness/shell.qml"
 
 dbus-run-session --config-file="$ROOT/tests/integration/dbus-session.conf" -- bash -c '

@@ -65,6 +65,6 @@ function folderList(text) {
 	return String(text || "").split(",").filter(x => x !== "");
 }
 
-function enabledPanels(calendar, command, devices) {
-	return [calendar, command, devices].filter(Boolean).length;
+function enabledPanels(calendar, command, devices, system) {
+	return [calendar, command, devices, system].filter(Boolean).length;
 }

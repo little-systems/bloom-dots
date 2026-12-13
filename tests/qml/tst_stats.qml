@@ -34,6 +34,20 @@ TestCase {
 		compare(s.diskAvail, 107374182400);
 	}
 
+	function test_panelCounters() {
+		const input = sample("cpu  100 0 50 800 50 0 0 0 0 0", 4000000, 10000, 2000, "1000 2000") + "---\n";
+		const snapshot = Stats.parse(input);
+		compare(snapshot.cores, 1);
+		compare(snapshot.diskAvail, 1000);
+		compare(snapshot.diskTotal, 2000);
+		compare(snapshot.gpu, null);
+		compare(Stats.parse(input + "0\n").gpu, 0);
+		compare(Stats.parse(input + "12\n64\n101\n").gpu, 64);
+		compare(Stats.panelBytes(1536), "1.5 KB");
+		compare(Stats.panelBytes(100 * 1024 * 1024), "100 MB");
+		compare(Stats.panelBytes(0), "0 B");
+	}
+
 	function test_parseRejectsGarbage() {
 		compare(Stats.parse("nothing here"), null);
 	}

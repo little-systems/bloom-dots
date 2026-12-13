@@ -31,6 +31,7 @@ Item {
 			verify(v);
 			v.open();
 			tryVerify(() => v.fade === 1, 2000, "opened");
+			tryCompare(v, "_morph", 1, 2000, "size spring settled");
 			return v;
 		}
 

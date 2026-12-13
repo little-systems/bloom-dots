@@ -10,12 +10,12 @@ var WIDGETS = ["weather", "battery", "cpu", "ram", "disk", "net"];
 
 var SCHEMA = {
 	"bloom-language": {
-		type: "enum", values: ["system", "en", "ru", "fr", "es", "pt-BR", "pt-PT"], default: "system",
+		type: "enum", values: ["system", "en", "it", "ru", "fr", "es", "pt-BR", "pt-PT"], default: "system",
 		doc: "Display language. system follows LC_ALL, LC_MESSAGES, then LANG. Changes apply live. Untranslated text uses English, message by message; translations are Bloom's (shared) plus Linux-only text in shell/i18n/linux."
 	},
 	"bloom-animation-style": {
-		type: "enum", values: ["macos", "bloom"], default: "macos",
-		doc: "Animation style (config only). macos uses restrained fade, scale and slide entrances with springs that settle without bounce throughout the shell. bloom restores the previous size morphs and spring bounce. Reduce Motion skips movement."
+		type: "enum", values: ["macos", "bloom"], default: "bloom",
+		doc: "Animation style (config only). bloom uses the Windows Bloom size morphs and spring bounce throughout the shell. macos uses restrained fade, scale and slide entrances with springs that settle without bounce. Reduce Motion skips movement."
 	},
 	"bloom-theme-mode": {
 		type: "enum",
@@ -81,12 +81,16 @@ var SCHEMA = {
 		type: "bool", default: true,
 		doc: "Show Command Center and its Wi-Fi/Bluetooth subpanels in the notch."
 	},
+	"bloom-notch-system-enabled": {
+		type: "bool", default: false,
+		doc: "Show the System panel and open it from CPU, memory, disk and network widgets."
+	},
 	"bloom-notch-devices-enabled": {
 		type: "bool", default: true,
 		doc: "Show the Connected Devices panel in the notch."
 	},
 	"bloom-notch-default-panel": {
-		type: "enum", values: ["calendar", "command-center", "devices"], default: "calendar",
+		type: "enum", values: ["calendar", "command-center", "system", "devices"], default: "calendar",
 		doc: "Tool panel opened by clicking the collapsed notch when panel memory is off or unavailable."
 	},
 	"bloom-notch-panel-memory": {
@@ -232,6 +236,14 @@ var SCHEMA = {
 	"bloom-dock-show-background-apps": {
 		type: "bool", default: true,
 		doc: "Keep apps in the dock after they close to the system tray. When disabled, unpinned tray-only apps disappear; pinned apps keep their gray dot."
+	},
+	"bloom-dock-show-hidden-icons": {
+		type: "bool", default: false,
+		doc: "Add an upward-arrow button at the right end of the dock. Its attached popup shows tray icons not already in the dock: left-click activates one, right-click opens its menu. Unpinned apps that only run in the background move there; pin an app to keep it in the dock."
+	},
+	"bloom-dock-hidden-background-paths": {
+		type: "ids", default: [], maxItems: 256,
+		doc: "Desktop ids of apps kept out of the dock while they have no open window. Set from an unpinned app's menu; clear with Bloom Options → Show Hidden Background Apps."
 	},
 	"bloom-dock-extras-position": {
 		type: "enum", values: ["off", "left", "right"], default: "off",
@@ -482,6 +494,23 @@ function validateValue(spec, value) {
 		if (unknown.length)
 			return _fail(`unknown ${JSON.stringify(unknown)}; expected entries from ${spec.values.join(", ")}`);
 		return _ok(_unique(value));
+	}
+	// Bloom parseHiddenBackgroundPaths: trimmed, lowercased, unique; JSON text too.
+	case "ids": {
+		let v = value;
+		if (typeof v === "string") {
+			try {
+				v = JSON.parse(v);
+			} catch (e) {
+				return _fail("expected a list of ids");
+			}
+		}
+		if (!Array.isArray(v))
+			return _fail("expected a list of ids");
+		const ids = _unique(v.filter(x => typeof x === "string").map(x => x.trim().toLowerCase()).filter(Boolean));
+		if (spec.maxItems !== undefined && ids.length > spec.maxItems)
+			return _fail(`expected at most ${spec.maxItems} ids`);
+		return _ok(ids);
 	}
 	case "widgets": {
 		let v = value;

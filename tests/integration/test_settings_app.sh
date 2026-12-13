@@ -28,6 +28,9 @@ chmod +x "$TEST_TMP/bin/systemctl"
 printf '#!/bin/sh\necho "[{\"name\":\"HEADLESS-1\",\"description\":\"Test\",\"width\":1920,\"height\":1080,\"refreshRate\":60,\"scale\":1,\"x\":0,\"y\":0,\"availableModes\":[\"1920x1080@60.00Hz\"]}]"\n' > "$TEST_TMP/bin/hyprctl"
 chmod +x "$TEST_TMP/bin/hyprctl"
 export PATH="$TEST_TMP/bin:$PATH"
+# Resizable Settings no longer advertises a fixed-size dialog to Sway.
+SWAY_SOCK="$(ls "$XDG_RUNTIME_DIR"/sway-ipc.* | head -1)"
+SWAYSOCK="$SWAY_SOCK" swaymsg 'for_window [app_id="bloom-settings"] floating enable' >/dev/null
 qs --no-color -p "$ROOT/shell/settings-app.qml" >"$TEST_TMP/shell.log" 2>&1 &
 SHELL_PID=$!
 call() { qs --no-color ipc -p "$ROOT/shell/settings-app.qml" call settingsapp "$@"; }

@@ -502,6 +502,39 @@ Item {
 			verify(v.keyboardWanted, "side margin");
 		}
 
+		// Bloom fe5e79f: the toggle opens the hidden tray popup; a left click
+		// activates an icon and closes it, a right click asks for its menu.
+		function test_hiddenTrayPopupIconsTakeClicks() {
+			const v = make({ showHiddenIcons: true, unseenTrayItems: [{ key: "u1", id: "daemon", title: "Daemon", icon: "", hasMenu: true }] });
+			settle(v);
+			settleFrames();
+			const toggle = findChild(v, "dock-slot-|tray-toggle|");
+			verify(toggle !== null, "the toggle slot");
+			mouseClick(toggle, toggle.width / 2, toggle.height / 2);
+			tryVerify(() => v.trayPopupOpen, 1000, "the popup opens");
+			wait(400);
+			const activated = createTemporaryObject(spyComponent, host, { target: v, signalName: "trayPopupActivated" });
+			let cell = findChild(v.trayPopupItem, "tray-popup-icon");
+			verify(cell !== null, "the hidden icon");
+			mouseMove(cell, cell.width / 2, cell.height / 2);
+			const tip = findChild(v.trayPopupItem, "tray-popup-tooltip");
+			tryVerify(() => tip.visible, 1000, "hovering names the icon");
+			compare(tip.children[0].text, "Daemon");
+			const top = cell.mapToItem(v.trayPopupItem, 0, 0).y;
+			compare(tip.y, Math.round(top - 36), "36 px above the icon, outside the card");
+			mouseClick(cell, cell.width / 2, cell.height / 2);
+			compare(activated.count, 1);
+			compare(activated.signalArguments[0][0], "u1");
+			tryVerify(() => !v.trayPopupOpen, 1000, "a click closes it");
+			const menu = createTemporaryObject(spyComponent, host, { target: v, signalName: "trayPopupMenu" });
+			mouseClick(toggle, toggle.width / 2, toggle.height / 2);
+			tryVerify(() => v.trayPopupOpen, 1000);
+			wait(400);
+			cell = findChild(v.trayPopupItem, "tray-popup-icon");
+			mouseClick(cell, cell.width / 2, cell.height / 2, Qt.RightButton);
+			compare(menu.signalArguments[0][0], "u1");
+		}
+
 		// Review I2: the window's mask uses these, so they must be the boxes,
 		// not the full-surface menu root.
 		function test_maskItemsAreTheBoxes() {

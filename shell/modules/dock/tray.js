@@ -89,13 +89,15 @@ function _byId(item, desktopEntries) {
 // window (`observed`, keyed by executable, forgotten with the icon). `known`
 // keeps, per owning process, the app a window showed an icon belonged to, for when that window
 // closes and nothing else names it (Claude: process `claude`, entry
-// `claude-desktop`).
+// `claude-desktop`). unseen: the icons the dock leaves out until then, which
+// Bloom's hidden tray popup still lists.
 function selectTray(items, desktopEntries, running, pinned, context) {
 	const present = (running || []).concat(pinned || []);
 	const merged = Object.create(null);
 	const separate = [];
 	const background = [];
 	const observed = [];
+	const unseen = [];
 	const ctx = context || null;
 	// What windows showed lasts while that process still owns an icon.
 	const known = {};
@@ -130,11 +132,15 @@ function selectTray(items, desktopEntries, running, pinned, context) {
 			if (!merged[app]) merged[app] = [];
 			merged[app].push(item);
 		} else if (ctx && isApp) {
-			if (!seen || !sure) continue;
+			if (!seen || !sure) {
+				unseen.push(item);
+				continue;
+			}
 			const b = background.find(x => x.id === app);
 			if (b) b.trays.push(item);
 			else background.push({ id: app, trays: [item] });
 		} else if (!ctx || seen) separate.push(item);
+		else unseen.push(item);
 	}
-	return { merged: merged, separate: separate, background: background, observed: observed, known: known };
+	return { merged: merged, separate: separate, background: background, observed: observed, known: known, unseen: unseen };
 }

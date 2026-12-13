@@ -141,6 +141,56 @@ TestCase {
 		compare(Dock.slots(items, true, [], [], "off", [], false).map(x => x.key), ["a"]);
 	}
 
+	// Bloom fe5e79f: with hidden icons on, unpinned background apps and
+	// tray-only icons leave for the popup behind a last toggle slot.
+	function hiddenItems() {
+		return { pinned: [{ id: "p", name: "P", icon: "", windows: [], hasTray: true }],
+			unpinned: [{ id: "a", name: "A", icon: "", windows: [{}] },
+				{ id: "spotify", name: "Spotify", icon: "icon:spotify", windows: [], hasTray: true, background: true }] };
+	}
+	function test_hiddenTrayMovesBackgroundIcons() {
+		const tray = [{ key: "sni1", title: "Chat", icon: "icon:chat" }];
+		const background = [{ id: "spotify", trays: [{ key: "s1", title: "", hasMenu: true }, { key: "s2", title: "Mini player" }] }];
+		const on = { icons: true, ids: [] };
+		compare(Dock.slots(hiddenItems(), true, [], [{ key: "trash", kind: "trash", name: "Trash" }], "right", tray, true, on).map(x => x.key),
+			["p", "|divider|", "a", "|divider|extras", "extra:trash", Dock.trayToggleKey]);
+		compare(Dock.hiddenTrayIcons(hiddenItems(), background, tray, true, on).map(x => [x.key, x.name, x.icon, x.index, x.count]),
+			[["s1", "Spotify", "icon:spotify", 1, 2], ["s2", "Mini player", "icon:spotify", 2, 2], ["sni1", "Chat", "icon:chat", 1, 1]]);
+		const off = { icons: false, ids: [] };
+		compare(Dock.slots(hiddenItems(), true, [], [], "off", tray, true, off).map(x => x.key),
+			["p", "|divider|", "a", "spotify", "|divider|tray", "tray:sni1"], "off: unchanged");
+		compare(Dock.hiddenTrayIcons(hiddenItems(), background, tray, true, off), []);
+		// Bloom selectHiddenTrayApps: icons the dock never shows are listed too.
+		const unseen = [{ key: "u1", id: "daemon", title: "", icon: "icon:daemon" }];
+		compare(Dock.hiddenTrayIcons(hiddenItems(), [], [], true, on, unseen).map(x => [x.key, x.name, x.icon]), [["u1", "daemon", "icon:daemon"]]);
+		compare(Dock.hiddenTrayIcons(hiddenItems(), [], [], true, off, unseen), [], "only behind the toggle");
+	}
+
+	// Bloom: an unpinned app hidden while in the background, listed by id.
+	function test_hiddenBackgroundIds() {
+		const hidden = { icons: false, ids: ["spotify"] };
+		compare(Dock.slots(hiddenItems(), false, [], [], "off", [], true, hidden).map(x => x.key), ["p", "a"]);
+		const menu = t => Dock.menuFor(Object.assign({ kind: "app", pinned: false, pinnable: true, running: false, background: true,
+			windows: 0, actions: [], trays: [{ key: "s1", title: "", hasMenu: false }] }, t)).map(x => x.key);
+		const hide = menu({});
+		verify(hide.indexOf("hide-background") >= 0 && hide.indexOf("hide-background") < hide.indexOf("add-app"), "above Add App");
+		verify(menu({ hiddenInBackground: true }).indexOf("show-background") >= 0);
+		verify(menu({ showHiddenIcons: true }).indexOf("hide-background") < 0, "the hidden tray takes them");
+		verify(menu({ pinned: true }).indexOf("hide-background") < 0, "pinned apps stay");
+		const bloom = items => items.find(x => x.key === "bloom").children.map(x => x.key);
+		verify(bloom(Dock.menuFor({ kind: "background" })).indexOf("show-hidden-background") < 0);
+		verify(bloom(Dock.menuFor({ kind: "background", hiddenBackgroundCount: 1 })).indexOf("show-hidden-background") === 1);
+	}
+
+	// Bloom's popup: four 48 px columns plus 16, right-aligned to the toggle,
+	// 12 px inside the dock; 208 wide when empty.
+	function test_trayPopupLayout() {
+		compare(Dock.trayPopupLayout(6, 900, 300, 940, 1920), { left: 692, width: 208, columns: 4 });
+		compare(Dock.trayPopupLayout(2, 900, 300, 940, 1920), { left: 788, width: 112, columns: 2 });
+		compare(Dock.trayPopupLayout(0, 900, 300, 940, 1920).width, 208);
+		compare(Dock.trayPopupLayout(4, 400, 300, 440, 1920), { left: 312, width: 116, columns: 2 }, "a narrow dock");
+	}
+
 	// The app's tray menu, listed in Bloom's own menu as "App options".
 	function trayEntries() {
 		return [{ text: "Show", enabled: true }, { separator: true }, { text: "Paused", enabled: false },

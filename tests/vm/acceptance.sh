@@ -58,7 +58,7 @@ stop_hyprland() {
 	return 1
 }
 
-shell_answers() { for _ in $(seq 1 60); do timeout 3 qs -c bloom ipc call shell ping 2>/dev/null | grep -qx pong && return 0; sleep 0.5; done; return 1; }
+shell_answers() { for _ in $(seq 1 60); do timeout 3 qs -c bloom ipc call shell ping 2>/dev/null | grep -x pong >/dev/null && return 0; sleep 0.5; done; return 1; }
 fingerprint() { find "$HOME/.config" -type f -not -path '*/bloom/*' -print0 2>/dev/null | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum | cut -c1-16; }
 
 stage_prereqs() {

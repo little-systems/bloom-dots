@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../../shell/common/render"
 import "../../shell/modules/osd"
 
 // Bloom's volume and brightness HUDs (Overlay.tsx VolumeNotch,
@@ -233,14 +234,23 @@ Item {
 			volume.sessions = saved;
 		}
 
-		function test_entersWithoutCollapsingTheCard() {
+		function test_entrance_data() {
+			return [{ tag: "Windows", style: "bloom" }, { tag: "restrained", style: "macos" }];
+		}
+
+		function test_entrance(data) {
+			Render.animationStyle = data.style;
 			volume.shown = false;
 			tryCompare(part(volume, "motion"), "opacity", 0, 2000);
 			volume.shown = true;
 			const card = part(volume, "motion");
-			verify(card.sx >= 0.96 && card.sx < 1, `starts with a slight scale: ${card.sx}`);
+			if (data.style === "macos")
+				verify(card.sx >= 0.96 && card.sx < 1, `starts with a slight scale: ${card.sx}`);
+			else
+				compare(card.sx, 0, "Windows entrance starts collapsed");
 			tryCompare(card, "sx", 1, 2000);
 			tryCompare(card, "opacity", 1, 2000);
+			Render.animationStyle = "bloom";
 		}
 
 		function test_restDrawsNoFrames() {

@@ -9,7 +9,7 @@ Singleton {
 	property string lastPanel: "calendar"
 
 	function remember(panel) {
-		if (["calendar", "command-center", "devices"].indexOf(panel) < 0) return;
+		if (["calendar", "command-center", "system", "devices"].indexOf(panel) < 0) return;
 		root.lastPanel = panel;
 		state.save({ lastPanel: panel });
 	}
@@ -23,7 +23,7 @@ Singleton {
 		onLoadedChanged: if (loaded) restore()
 		onExternallyChanged: restore()
 		function restore() {
-			if (["calendar", "command-center", "devices"].indexOf(value?.lastPanel) >= 0)
+			if (["calendar", "command-center", "system", "devices"].indexOf(value?.lastPanel) >= 0)
 				root.lastPanel = value.lastPanel;
 		}
 	}

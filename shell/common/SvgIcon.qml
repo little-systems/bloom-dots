@@ -1,9 +1,9 @@
 import QtQuick
 import "icons.js" as Icons
 
-// A Lucide icon recoloured by rewriting its SVG (stroke colour and width), so
-// it follows the theme without a graphics effect pass.
-Image {
+// Keep alpha outside the SVG: a hover fade must not reload the image on
+// every frame. RGB/name changes keep the previous texture until ready.
+Item {
 	id: root
 
 	required property string name
@@ -13,24 +13,27 @@ Image {
 
 	width: size
 	height: size
-	sourceSize: Qt.size(Math.ceil(size * 2), Math.ceil(size * 2))
-	fillMode: Image.PreserveAspectFit
-	smooth: true
+	readonly property alias source: image.source
+	readonly property alias status: image.status
 
-	source: {
-		const svg = Icons.svg[root.name];
-		if (!svg) {
-			console.warn(`bloom: unknown icon "${root.name}"`);
-			return "";
+	Image {
+		id: image
+		anchors.fill: parent
+		sourceSize: Qt.size(Math.ceil(root.size * 2), Math.ceil(root.size * 2))
+		fillMode: Image.PreserveAspectFit
+		smooth: true
+		retainWhileLoading: true
+		opacity: root.color.a
+		source: {
+			const svg = Icons.svg[root.name];
+			if (!svg) {
+				console.warn(`bloom: unknown icon "${root.name}"`);
+				return "";
+			}
+			const c = root.color;
+			const hex = "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+			const painted = svg.replace(/currentColor/g, hex).replace('stroke-width="2"', `stroke-width="${root.strokeWidth}"`);
+			return "data:image/svg+xml;utf8," + encodeURIComponent(painted);
 		}
-		// SVG has no #aarrggbb: the colour goes in as rgb and its alpha as a
-		// group opacity, which QtSvg composites as a whole, as browsers do, so
-		// crossing strokes don't darken (Bloom's muted icons: white at 0.6).
-		const c = root.color;
-		const hex = "#" + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
-		let painted = svg.replace(/currentColor/g, hex).replace('stroke-width="2"', `stroke-width="${root.strokeWidth}"`);
-		if (c.a < 1)
-			painted = painted.replace(/(<svg[^>]*>)/, `$1<g opacity="${Math.round(c.a * 1000) / 1000}">`).replace("</svg>", "</g></svg>");
-		return "data:image/svg+xml;utf8," + encodeURIComponent(painted);
 	}
 }

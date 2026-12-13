@@ -21,8 +21,9 @@ Column {
 	readonly property int _delay: root._v["bloom-notch-edge-delay"]
 	readonly property bool _calendar: root._v["bloom-calendar-enabled"]
 	readonly property bool _command: root._v["bloom-notch-command-center-enabled"]
+	readonly property bool _system: root._v["bloom-notch-system-enabled"] === true
 	readonly property bool _devices: root._v["bloom-notch-devices-enabled"]
-	readonly property bool _lastPanel: Logic.enabledPanels(root._calendar, root._command, root._devices) === 1
+	readonly property bool _lastPanel: Logic.enabledPanels(root._calendar, root._command, root._devices, root._system) === 1
 	readonly property bool _memory: root._v["bloom-notch-panel-memory"]
 	readonly property bool _music: root._v["bloom-music-mode-enabled"]
 	readonly property bool _weather: root._v["bloom-weather-enabled"]
@@ -56,7 +57,7 @@ Column {
 		theme: root.theme
 		SRow {
 			theme: root.theme; icon: "calendar"; label: I18n.t("settings.notch.calendar"); desc: I18n.t("settings.notch.calendarDesc")
-			SToggle { accessibleName: I18n.t("settings.notch.calendar"); objectName: "calendar"; theme: root.theme; enabled: !(root._calendar && root._lastPanel); checked: root._calendar; onToggled: value => root.set("bloom-calendar-enabled", value) }
+			SToggle { accessibleName: I18n.t("settings.notch.calendar"); objectName: "calendar"; theme: root.theme; enabled: !(root._calendar && root._lastPanel); Accessible.description: root._calendar && root._lastPanel ? I18n.t("ui.notchTab.atLeastOnePanel") : ""; checked: root._calendar; onToggled: value => root.set("bloom-calendar-enabled", value) }
 		}
 		SRow {
 			objectName: "mondayFirstRow"
@@ -72,11 +73,15 @@ Column {
 		}
 		SRow {
 			theme: root.theme; icon: "sliders-horizontal"; label: I18n.t("ui.notchTab.commandCenter"); desc: I18n.t("ui.notchTab.quickTogglesWiFiAndBluetooth")
-			SToggle { accessibleName: I18n.t("ui.notchTab.commandCenter"); theme: root.theme; enabled: !(root._command && root._lastPanel); checked: root._command; onToggled: value => root.set("bloom-notch-command-center-enabled", value) }
+			SToggle { accessibleName: I18n.t("ui.notchTab.commandCenter"); theme: root.theme; enabled: !(root._command && root._lastPanel); Accessible.description: root._command && root._lastPanel ? I18n.t("ui.notchTab.atLeastOnePanel") : ""; checked: root._command; onToggled: value => root.set("bloom-notch-command-center-enabled", value) }
+		}
+		SRow {
+			theme: root.theme; icon: "activity"; label: I18n.t("ui.notchTab.system"); desc: I18n.t("ui.notchTab.systemPanelDesc")
+			SToggle { accessibleName: I18n.t("ui.notchTab.system"); theme: root.theme; enabled: !(root._system && root._lastPanel); Accessible.description: root._system && root._lastPanel ? I18n.t("ui.notchTab.atLeastOnePanel") : ""; checked: root._system; onToggled: value => root.set("bloom-notch-system-enabled", value) }
 		}
 		SRow {
 			theme: root.theme; icon: "headphones"; label: I18n.t("ui.notchTab.connectedDevices"); desc: I18n.t("ui.notchTab.batteriesAndAudioOfYourConnectedDevices")
-			SToggle { accessibleName: I18n.t("ui.notchTab.connectedDevices"); theme: root.theme; enabled: !(root._devices && root._lastPanel); checked: root._devices; onToggled: value => root.set("bloom-notch-devices-enabled", value) }
+			SToggle { accessibleName: I18n.t("ui.notchTab.connectedDevices"); theme: root.theme; enabled: !(root._devices && root._lastPanel); Accessible.description: root._devices && root._lastPanel ? I18n.t("ui.notchTab.atLeastOnePanel") : ""; checked: root._devices; onToggled: value => root.set("bloom-notch-devices-enabled", value) }
 		}
 		SRow {
 			theme: root.theme; icon: "panel-top"; label: I18n.t("ui.notchTab.rememberLastPanel"); desc: I18n.t("ui.notchTab.reopenThePanelYouLastUsedTurnOffToChoose"); divider: !root._memory
@@ -91,6 +96,7 @@ Column {
 				options: [
 					{ value: "calendar", label: I18n.t("settings.notch.calendar"), on: root._calendar },
 					{ value: "command-center", label: I18n.t("ui.notchTab.commandCenter"), on: root._command },
+					{ value: "system", label: I18n.t("ui.notchTab.system"), on: root._system },
 					{ value: "devices", label: I18n.t("ui.notchTab.connectedDevices"), on: root._devices }
 				].filter(o => o.on)
 				onActivated: value => root.set("bloom-notch-default-panel", value)

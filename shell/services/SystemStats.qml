@@ -5,20 +5,22 @@ import Quickshell
 import Quickshell.Io
 import "stats.js" as Logic
 
-// CPU, RAM, free disk and network speed for the status widgets. Read every
-// 3 s as Bloom does, but only while something holds the service (a status
-// strip showing a stats widget), so a hidden widget costs nothing.
+// One sampler for all screens. Status strips need a sample every three
+// seconds, an open System panel every second. No polling while idle.
 Singleton {
 	id: root
 
 	property int cpu: 0
 	property real ram: 0
 	property int disk: 0
-	property int up: 0
-	property int down: 0
+	property real up: 0
+	property real down: 0
 
+	// Outgoing and incoming panel instances can coexist during a crossfade.
+	property int panels: 0
+	readonly property var snapshot: root._prev
 	property var _holders: ({})
-	readonly property bool active: Object.keys(root._holders).length > 0
+	readonly property bool active: root.panels > 0 || Object.keys(root._holders).length > 0
 	property var _prev: null
 	property real _prevAt: 0
 
@@ -32,15 +34,19 @@ Singleton {
 	}
 
 	function _sample() {
-		if (!proc.running)
+		if (root.active && !proc.running)
 			proc.running = true;
 	}
 
 	// Deltas across a pause would average the whole pause, so start fresh.
-	onActiveChanged: if (!active) root._prev = null
+	onActiveChanged: if (!active) {
+		followUp.stop();
+		root._prev = null;
+	}
+	onPanelsChanged: if (panels === 1) root._sample()
 
 	Timer {
-		interval: 3000
+		interval: root.panels ? 1000 : 3000
 		repeat: true
 		triggeredOnStart: true
 		running: root.active
@@ -57,9 +63,11 @@ Singleton {
 
 	Process {
 		id: proc
-		command: ["sh", "-c", "cat /proc/stat; echo ---; cat /proc/meminfo; echo ---; cat /proc/net/dev; echo ---; df -B1 --output=avail / | tail -n 1"]
+		command: ["sh", "-c", "cat /proc/stat; echo ---; cat /proc/meminfo; echo ---; cat /proc/net/dev; echo ---; df -B1 --output=avail,size / | tail -n 1; echo ---; "
+			+ "for f in /sys/class/drm/card*/device/gpu_busy_percent; do if [ -r \"$f\" ]; then cat \"$f\"; fi; done"]
 		stdout: StdioCollector {
 			onStreamFinished: {
+				if (!root.active) return;
 				const cur = Logic.parse(text);
 				if (!cur) {
 					console.warn("bloom stats: could not read system counters");

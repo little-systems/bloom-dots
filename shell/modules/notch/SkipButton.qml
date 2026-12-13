@@ -1,4 +1,5 @@
 import QtQuick
+import "../../common/i18n"
 import "../../common"
 import "../../common/tokens.js" as Tokens
 
@@ -6,6 +7,7 @@ import "../../common/tokens.js" as Tokens
 // (180 ms, cubic-bezier(0.4, 0, 0.2, 1)), then the skip is sent.
 PressArea {
 	id: root
+	tooltipText: root.forward ? I18n.t("ui.previewMediaPlayer.nextTrack") : I18n.t("linux.session.previousTrack")
 
 	property bool forward: true
 	property real iconWidth: 32

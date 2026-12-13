@@ -1,12 +1,13 @@
 .pragma library
 
-// Bloom's i18next behaviour (src/i18n at 63a9bf5) for QML, which has no
+// Bloom's i18next behaviour (src/i18n at cb6e139) for QML, which has no
 // i18next or Intl.PluralRules: English is complete; a translation counts only
 // when it is nonempty with English's placeholders; anything else falls back to
 // English per message; an unknown key is returned as is.
 
 var LOCALES = [
 	{ code: "en", nativeName: "English" },
+	{ code: "it", nativeName: "Italiano" },
 	{ code: "ru", nativeName: "Русский" },
 	{ code: "fr", nativeName: "Français" },
 	{ code: "es", nativeName: "Español" },
@@ -43,7 +44,7 @@ function resolveLanguage(setting, env) {
 	return "en";
 }
 
-// CLDR cardinal rules for Bloom's six languages (i integer digits, v fraction digits).
+// CLDR cardinal rules for Bloom's seven languages (i integer digits, v fraction digits).
 function pluralCategory(lang, n) {
 	var value = Math.abs(Number(n));
 	var integer = Math.floor(value);
@@ -63,7 +64,7 @@ function pluralCategory(lang, n) {
 	case "pt-BR":
 		return integer <= 1 ? "one" : "other";
 	default:
-		// en, es, pt-PT: one is exactly 1.
+		// en, it, es, pt-PT: one is exactly 1.
 		return value === 1 && !fraction ? "one" : "other";
 	}
 }

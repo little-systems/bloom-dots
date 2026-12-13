@@ -4,7 +4,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 bloom_env
 mkdir -p "$TEST_TMP/harness" "$XDG_CONFIG_HOME/bloom"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$TEST_TMP/harness/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$TEST_TMP/harness/"
 cp "$ROOT/tests/integration/settings-concurrency-harness.qml" "$TEST_TMP/harness/shell.qml"
 printf '{"bloom-theme-mode":"dark"}' > "$XDG_CONFIG_HOME/bloom/settings.json"
 if ! timeout 15 qs --no-color -p "$TEST_TMP/harness" > "$TEST_TMP/shell.log" 2>&1; then fail 'a setting overwrote an editor change'; fi
@@ -13,7 +13,7 @@ pass 'an editor change made after cache load survives a settings write'
 
 # Two independently loaded QML processes commit from the same cached base.
 cp "$ROOT/tests/integration/settings-writer-harness.qml" "$TEST_TMP/harness/shell.qml"
-cp -r "$TEST_TMP/harness" "$TEST_TMP/harness-b"
+cp -R "$TEST_TMP/harness" "$TEST_TMP/harness-b"
 printf '{"owner-extra":"keep"}' > "$XDG_CONFIG_HOME/bloom/settings.json"
 export BLOOM_WRITER_GATE="$TEST_TMP/release"
 BLOOM_WRITER_ROLE=a qs --no-color -p "$TEST_TMP/harness" > "$TEST_TMP/a.log" 2>&1 &

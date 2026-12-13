@@ -149,7 +149,7 @@ local floating = {
     { name = "bloom-float-browser-prompts", match = { title = "^(Library|.* wants to (save|open))$" } },
     { name = "bloom-float-portals", match = { class = "^(xdg-desktop-portal-(gtk|kde)|org\\.freedesktop\\.impl\\.portal\\..*)$" } },
     { name = "bloom-float-tools",
-      match = { class = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|nm-connection-editor|blueman-manager|\\.blueman-manager-wrapped)$" } },
+      match = { class = "^(bloom-settings|pavucontrol|org\\.pulseaudio\\.pavucontrol|nm-connection-editor|blueman-manager|\\.blueman-manager-wrapped)$" } },
 }
 for _, rule in ipairs(floating) do
     hl.window_rule({ name = rule.name, match = rule.match, float = true, center = true })

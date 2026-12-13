@@ -35,8 +35,6 @@
 			"connectToThisNetworkInYourNetworkSettings": "Connect to this network in your network settings",
 			"couldnTConnect": "Couldn't connect",
 			"couldnTLookForDevices": "Couldn't look for devices",
-			"openShelf_one": "Open shelf: {{count}} item",
-			"openShelf_other": "Open shelf: {{count}} items",
 			"unavailable": "{{panel}} is unavailable",
 			"typePairingPin": "Type {{pin}} on the device, then press Enter on it.",
 			"confirmPairingPin": "Does the device show {{pin}}?"

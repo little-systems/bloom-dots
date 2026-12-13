@@ -53,6 +53,12 @@ Singleton {
 			root._knownTray = known;
 	}
 	readonly property var trayOnly: root.traySelection.separate
+	// Tray icons the dock leaves out (their app never showed a window here):
+	// Bloom's hidden tray popup lists every icon the dock doesn't.
+	readonly property var unseenTrays: root.traySelection.unseen || []
+	// Background apps' tray icons, for the hidden tray popup.
+	readonly property var backgroundTrays: root.traySelection.background.map(b => ({ id: b.id,
+		trays: b.trays.map(t => ({ key: t.key, title: t.title, hasMenu: !!t.hasMenu })) }))
 	function setTrayItems(entries) { root.trayEntries = entries || []; }
 	on_TrayKeysChanged: ownersDelay.restart()
 	Timer {
@@ -332,6 +338,13 @@ Singleton {
 		};
 	}
 
+	// Bloom toggleHiddenBackground: the app stays out of the dock while it has
+	// no window (bloom-dock-hidden-background-paths holds desktop ids here).
+	function setHiddenInBackground(id, hide) {
+		const list = (Settings.values["bloom-dock-hidden-background-paths"] || []).filter(x => x !== String(id).toLowerCase());
+		Settings.set("bloom-dock-hidden-background-paths", hide ? list.concat([String(id).toLowerCase()]) : list);
+	}
+
 	function _trayItem(key) { return root.trayEntries.find(e => e.key === key)?.item || null; }
 	function trayActivate(key, window, x, y) {
 		const item = root._trayItem(key);
@@ -371,6 +384,8 @@ Singleton {
 		else if (key === "restart") root.restartShell();
 		else if (key === "quit") root.quitShell();
 		else if (key === "task-manager") TaskManager.open();
+		else if (key === "hide-background" || key === "show-background") root.setHiddenInBackground(id, key === "hide-background");
+		else if (key === "show-hidden-background") Settings.set("bloom-dock-hidden-background-paths", []);
 		else if (key.startsWith("action:")) Apps.runAction(id, parseInt(key.slice(7)));
 	}
 

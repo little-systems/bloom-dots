@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 bloom_env
 mkdir -p "$TEST_TMP/bin" "$TEST_TMP/harness"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$TEST_TMP/harness/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$TEST_TMP/harness/"
 cp "$ROOT/tests/integration/brightness-harness.qml" "$TEST_TMP/harness/shell.qml"
 printf '50\n' >"$TEST_TMP/percent"
 export BLOOM_TEST_BRIGHTNESS_STATE="$TEST_TMP/percent"

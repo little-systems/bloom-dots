@@ -277,9 +277,9 @@ Item {
 			tryCompare(part(tile, "background"), "color", colours.border, 1000);
 			tryCompare(tile, "lift", -0.5, 1000);
 			mousePress(host, p.x, p.y);
-			tryCompare(tile, "scale", 0.98, 1000);
+			tryCompare(part(tile, "tileVisual"), "scale", 0.98, 1000);
 			mouseRelease(host, p.x, p.y);
-			tryCompare(tile, "scale", 1, 1000);
+			tryCompare(part(tile, "tileVisual"), "scale", 1, 1000);
 			// An active tile keeps its colours on hover.
 			const notch = part(cc, "tile-notch");
 			const q = centre(notch);
@@ -339,8 +339,19 @@ Item {
 			tryCompare(part(b, "glyph"), "color", colours.text, 1000);
 			tryCompare(b, "lift", -1, 1000);
 			mousePress(host, p.x, p.y);
-			tryCompare(b, "scale", 0.95, 1000);
+			tryCompare(part(b, "buttonVisual"), "scale", 0.95, 1000);
 			mouseRelease(host, p.x, p.y);
+		}
+
+		function test_hoverAtTheBottomEdgeStaysStable() {
+			for (const name of ["tile-dock", "round-restart"]) {
+				const button = part(cc, name);
+				const p = button.mapToItem(host, button.width / 2, button.height - 1);
+				mouseMove(host, p.x, p.y);
+				wait(350);
+				verify(part(button, "pointer").hovered, "hover lift must not move the hit target");
+				compare(button.scale, 1, "only the visual layer moves");
+			}
 		}
 
 		function test_sliders() {
