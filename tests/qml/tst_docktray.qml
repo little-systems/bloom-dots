@@ -96,6 +96,7 @@ TestCase {
 		const item = sni("s", "spotify-client", { title: "spotify", icon: "image://service.sni/:1.70/x/1" });
 		let picked = Tray.selectTray([item], entries, [], [], { owners: owners, windows: [], observed: [] });
 		compare([picked.background.length, picked.separate.length], [0, 0], "never seen with a window");
+		compare(picked.unseen.map(x => x.key), ["s"], "the hidden tray popup still lists it");
 		picked = Tray.selectTray([item], entries, ["spotify"], [], { owners: owners, windows: [{ id: "spotify", pid: 30 }], observed: [] });
 		compare(picked.merged.spotify.map(x => x.key), ["s"]);
 		compare(picked.observed, ["/opt/spotify/spotify"]);
@@ -108,6 +109,7 @@ TestCase {
 		const owners = [{ service: ":1.80/x", id: "tool", title: "Tool", iconName: "", pid: 50, ppid: 1, exe: "/opt/tool/tool" }];
 		const item = sni("t", "tool", { icon: "image://service.sni/:1.80/x/1" });
 		compare(Tray.selectTray([item], entries, [], [], { owners: owners, windows: [], observed: [] }).separate, []);
+		compare(Tray.selectTray([item], entries, [], [], { owners: owners, windows: [], observed: [] }).unseen.map(x => x.key), ["t"]);
 		compare(Tray.selectTray([item], entries, [], [], { owners: owners, windows: [], observed: ["/opt/tool/tool"] }).separate.map(x => x.key), ["t"]);
 	}
 

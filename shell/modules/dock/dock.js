@@ -124,7 +124,7 @@ function slots(items, separator, segmentCells, extras, extrasPosition, trayOnly,
 // order, one cell each. A background app's icons carry its own icon and name;
 // `label` is the tray item's title, else the app's name, numbered when an app
 // has several (Bloom trayIconLabel and dock.tray.iconLabel).
-function hiddenTrayIcons(items, background, trayOnly, showBackground, hidden) {
+function hiddenTrayIcons(items, background, trayOnly, showBackground, hidden, unseen) {
 	const out = [];
 	const shown = showBackground !== false;
 	for (const b of background || []) {
@@ -138,6 +138,12 @@ function hiddenTrayIcons(items, background, trayOnly, showBackground, hidden) {
 		for (const t of trayOnly || [])
 			out.push({ key: t.key, name: String(t.title || "").trim() || t.id || "Tray app", icon: t.icon || "",
 				index: 1, count: 1, hasMenu: !!t.hasMenu });
+	// Bloom selectHiddenTrayApps: every tray icon no dock item stands for.
+	if (hidden && hidden.icons)
+		for (const t of unseen || [])
+			if (!out.some(o => o.key === t.key))
+				out.push({ key: t.key, name: String(t.title || "").trim() || t.id || "Tray app", icon: t.icon || "",
+					index: 1, count: 1, hasMenu: !!t.hasMenu });
 	return out;
 }
 

@@ -160,6 +160,10 @@ TestCase {
 		compare(Dock.slots(hiddenItems(), true, [], [], "off", tray, true, off).map(x => x.key),
 			["p", "|divider|", "a", "spotify", "|divider|tray", "tray:sni1"], "off: unchanged");
 		compare(Dock.hiddenTrayIcons(hiddenItems(), background, tray, true, off), []);
+		// Bloom selectHiddenTrayApps: icons the dock never shows are listed too.
+		const unseen = [{ key: "u1", id: "daemon", title: "", icon: "icon:daemon" }];
+		compare(Dock.hiddenTrayIcons(hiddenItems(), [], [], true, on, unseen).map(x => [x.key, x.name, x.icon]), [["u1", "daemon", "icon:daemon"]]);
+		compare(Dock.hiddenTrayIcons(hiddenItems(), [], [], true, off, unseen), [], "only behind the toggle");
 	}
 
 	// Bloom: an unpinned app hidden while in the background, listed by id.

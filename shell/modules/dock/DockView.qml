@@ -39,8 +39,9 @@ Item {
 	property var hiddenBackgroundIds: []
 	// Background apps' tray icons ({ id, trays: [{ key, title, hasMenu }] }).
 	property var backgroundTrayItems: []
+	property var unseenTrayItems: []
 	readonly property var _hidden: ({ icons: root.showHiddenIcons, ids: root.hiddenBackgroundIds })
-	readonly property var hiddenTrayIcons: Dock.hiddenTrayIcons(root.items, root.backgroundTrayItems, root.trayOnlyItems, root.showBackgroundApps, root._hidden)
+	readonly property var hiddenTrayIcons: Dock.hiddenTrayIcons(root.items, root.backgroundTrayItems, root.trayOnlyItems, root.showBackgroundApps, root._hidden, root.unseenTrayItems)
 	property var workspaceCells: []
 	property var menuTarget: id => ({ kind: "background" })
 	property var apps: []

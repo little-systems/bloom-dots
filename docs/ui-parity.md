@@ -116,7 +116,9 @@ Ported from Windows `cb6e139` (v3.11.0 plus the `website/` retirement):
 - Hidden tray popup (fe5e79f): `bloom-dock-show-hidden-icons` adds the
   chevron toggle at the right end of the dock. Its popup lists every SNI icon
   the dock doesn't show: background apps' icons with their app's icon, and
-  tray-only icons. Left click activates, right click opens the item's menu.
+  tray-only icons, including those of apps never seen with a window, which
+  the dock itself leaves out (SNI Passive icons stay hidden). Left click
+  activates, right click opens the item's menu.
   `bloom-dock-hidden-background-paths` holds desktop ids, set from an unpinned
   app's menu.
 - The Command Center's Bluetooth count is translated (34cc87e).

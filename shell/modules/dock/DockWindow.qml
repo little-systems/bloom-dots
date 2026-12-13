@@ -126,6 +126,7 @@ PanelWindow {
 		showHiddenIcons: Settings.values["bloom-dock-show-hidden-icons"] === true
 		hiddenBackgroundIds: Settings.values["bloom-dock-hidden-background-paths"] || []
 		backgroundTrayItems: Dock.backgroundTrays
+		unseenTrayItems: Dock.unseenTrays
 		extraItems: DockExtras.items.map(e => Object.assign({}, e, { icon: Quickshell.iconPath(e.icon, true) }))
 		extrasPosition: Settings.values["bloom-dock-extras-position"]
 		workspaceCells: workspaces.item ? Logic.workspaceCells(workspaces.item.workspaces, workspaces.item.workspace?.id ?? 0) : []

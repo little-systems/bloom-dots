@@ -33,6 +33,18 @@ Item {
 	signal closed()
 
 	property bool _open: false
+	// The icons drawn. The dock hands over a new list whenever the tray
+	// selection re-evaluates; only a real change may rebuild the cells, or a
+	// click in progress loses its icon.
+	property var _shown: []
+	function _syncShown() {
+		const next = root._open ? root.icons || [] : [];
+		if (JSON.stringify(next) !== JSON.stringify(root._shown))
+			root._shown = next;
+	}
+	onIconsChanged: root._syncShown()
+	// The hovered icon, for the one tooltip drawn outside the card's clip.
+	property Item _tipCell: null
 	readonly property int _rows: Math.ceil(root.icons.length / Math.max(1, root.columns))
 
 	// Bloom .tray-popup: padding 10 10 24 (the bottom 14 sit behind the pill),
@@ -72,7 +84,15 @@ Item {
 		easing.type: Easing.BezierSpline
 		easing.bezierCurve: [0.42, 0, 1, 1, 1, 1]
 	}
-	on_OpenChanged: if (!root._open) exitAnim.restart(); else root._exitScale = 1
+	on_OpenChanged: {
+		root._syncShown();
+		if (root._open) {
+			root._exitScale = 1;
+			return;
+		}
+		root._tipCell = null;
+		exitAnim.restart();
+	}
 
 	BoxShadow {
 		visible: root.ownShadows
@@ -135,7 +155,7 @@ Item {
 				readonly property real cellWidth: (width - (columns - 1) * 4) / columns
 
 				Repeater {
-					model: root._open ? root.icons : []
+					model: root._shown
 					delegate: Rectangle {
 						id: cell
 						required property var modelData
@@ -143,7 +163,7 @@ Item {
 						width: cells.cellWidth
 						height: 36
 						radius: 10
-						color: mouse.containsMouse || cell.activeFocus ? root.groupBg : "transparent"
+						color: mouse.hovered || cell.activeFocus ? root.groupBg : "transparent"
 						activeFocusOnTab: true
 						readonly property string label: cell.modelData.count > 1
 							? I18n.t("dock.tray.iconLabel", { name: cell.modelData.name, index: cell.modelData.index }) : cell.modelData.name
@@ -156,10 +176,12 @@ Item {
 						border.color: root.textColor
 
 						function centre() { return cell.mapToItem(null, cell.width / 2, cell.height / 2); }
+						// Closing destroys this cell: read it first.
 						function activate() {
+							const key = cell.modelData.key;
 							const p = cell.centre();
+							root.activated(key, p.x, p.y);
 							root.close();
-							root.activated(cell.modelData.key, p.x, p.y);
 						}
 
 						Image {
@@ -184,42 +206,24 @@ Item {
 							font.weight: Font.DemiBold
 						}
 
-						// Bloom .tray-icon-tooltip: the dock tooltip, 36 px above the cell.
-						Rectangle {
-							readonly property bool showing: mouse.containsMouse
-							x: (cell.width - width) / 2
-							y: -Tokens.dock.tooltip.offset
-							z: 2
-							parent: cell
-							width: tipLabel.implicitWidth + 2 * Tokens.dock.tooltip.paddingH
-							height: tipLabel.implicitHeight + Tokens.dock.tooltip.paddingV
-							radius: Tokens.dock.tooltip.radius
-							color: root.tooltipBg
-							border.width: root.light ? 1 : 0
-							border.color: root.tooltipBorder
-							visible: showing
-							Text {
-								id: tipLabel
-								anchors.horizontalCenter: parent.horizontalCenter
-								y: Tokens.dock.tooltip.paddingV
-								text: cell.modelData.name
-								color: root.tooltipText
-								font.family: Fonts.family
-								font.pixelSize: Fonts.px(Tokens.dock.tooltip.size)
+						// Handlers, as in Add App's rows.
+						HoverHandler {
+							id: mouse
+							cursorShape: Qt.PointingHandCursor
+							onHoveredChanged: {
+								if (mouse.hovered) root._tipCell = cell;
+								else if (root._tipCell === cell) root._tipCell = null;
 							}
 						}
-
-						MouseArea {
-							id: mouse
-							anchors.fill: parent
-							hoverEnabled: true
+						Component.onDestruction: if (root._tipCell === cell) root._tipCell = null
+						TapHandler {
 							acceptedButtons: Qt.LeftButton | Qt.RightButton
-							cursorShape: Qt.PointingHandCursor
-							onClicked: mouseEvent => {
-								if (mouseEvent.button === Qt.RightButton) {
+							onTapped: (point, button) => {
+								if (button === Qt.RightButton) {
+									const key = cell.modelData.key;
 									const p = cell.centre();
+									root.menuRequested(key, p.x, p.y);
 									root.close();
-									root.menuRequested(cell.modelData.key, p.x, p.y);
 								} else cell.activate();
 							}
 						}
@@ -245,6 +249,36 @@ Item {
 			font.pixelSize: Fonts.px(Tokens.dock.popup.empty.size)
 			font.weight: Font.Medium
 			Accessible.role: Accessible.StaticText
+		}
+	}
+
+	// Bloom .tray-icon-tooltip: a fixed dock tooltip centred 36 px above the
+	// hovered icon, over the card and never clipped by it.
+	Rectangle {
+		id: tip
+		objectName: "tray-popup-tooltip"
+		readonly property Item cell: root._tipCell
+		readonly property point at: tip.cell ? tip.cell.mapToItem(root, tip.cell.width / 2, 0) : Qt.point(0, 0)
+		visible: tip.cell !== null && root._open
+		z: 5
+		x: Math.round(tip.at.x - width / 2)
+		y: Math.round(tip.at.y - Tokens.dock.tooltip.offset)
+		width: Math.min(tipLabel.implicitWidth + 2 * Tokens.dock.tooltip.paddingH, Math.max(1, (root.parent ? root.parent.width : root.width) - 32))
+		height: tipLabel.implicitHeight + Tokens.dock.tooltip.paddingV
+		radius: Tokens.dock.tooltip.radius
+		color: root.tooltipBg
+		border.width: root.light ? 1 : 0
+		border.color: root.tooltipBorder
+		Text {
+			id: tipLabel
+			x: Tokens.dock.tooltip.paddingH
+			width: tip.width - 2 * Tokens.dock.tooltip.paddingH
+			y: Tokens.dock.tooltip.paddingV
+			text: tip.cell ? tip.cell.modelData.name : ""
+			elide: Text.ElideRight
+			color: root.tooltipText
+			font.family: Fonts.family
+			font.pixelSize: Fonts.px(Tokens.dock.tooltip.size)
 		}
 	}
 }

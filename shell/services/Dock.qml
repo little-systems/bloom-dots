@@ -53,6 +53,9 @@ Singleton {
 			root._knownTray = known;
 	}
 	readonly property var trayOnly: root.traySelection.separate
+	// Tray icons the dock leaves out (their app never showed a window here):
+	// Bloom's hidden tray popup lists every icon the dock doesn't.
+	readonly property var unseenTrays: root.traySelection.unseen || []
 	// Background apps' tray icons, for the hidden tray popup.
 	readonly property var backgroundTrays: root.traySelection.background.map(b => ({ id: b.id,
 		trays: b.trays.map(t => ({ key: t.key, title: t.title, hasMenu: !!t.hasMenu })) }))
