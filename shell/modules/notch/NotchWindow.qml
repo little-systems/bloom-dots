@@ -138,7 +138,7 @@ PanelWindow {
 		onAgentReplayRequested: AgentAlerts.replay()
 		agentNow: AgentAlerts.now
 		agentLightTheme: Theme.isLight
-		enabledPanels: ({ calendar: Settings.values["bloom-calendar-enabled"], "command-center": Settings.values["bloom-notch-command-center-enabled"], devices: Settings.values["bloom-notch-devices-enabled"] })
+		enabledPanels: ({ calendar: Settings.values["bloom-calendar-enabled"], "command-center": Settings.values["bloom-notch-command-center-enabled"], system: Settings.values["bloom-notch-system-enabled"], devices: Settings.values["bloom-notch-devices-enabled"] })
 		onPanelRemembered: panel => PanelState.remember(panel)
 		edgeDelay: Settings.values["bloom-notch-edge-delay"]
 		widgets: Settings.values["bloom-status-widgets"]

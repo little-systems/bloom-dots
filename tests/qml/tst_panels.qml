@@ -4,6 +4,15 @@ import "../../shell/modules/notch/panels.js" as Panels
 
 TestCase {
 	name: "PanelRules"
+	function test_systemOptIn() {
+		const enabled = { system: true };
+		compare(Panels.cycle("command-center", 1, enabled), "system");
+		compare(Panels.cycle("devices", -1, enabled), "system");
+		compare(Panels.opening("system", "calendar", true, enabled), "system");
+		compare(Panels.opening("system", "calendar", true, {}), "calendar");
+		compare(Panels.size("system"), { width: 360, height: 236 });
+	}
+
 	function test_openingAndMemory() {
 		const enabled = ({ calendar: true, "command-center": true, devices: false });
 		compare(Panels.opening("command-center", "calendar", true, enabled), "command-center");

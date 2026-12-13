@@ -31,6 +31,24 @@
 			"previewSent": "Preview sent to the Island. It shows when the Island is free and Do Not Disturb is off."
 		},
 		"notch": {
+			"system": {
+				"title": "System",
+				"processor": "Processor",
+				"memory": "Memory",
+				"storage": "Storage",
+				"network": "Network",
+				"graphics": "Graphics",
+				"coreCount_one": "{{count}} core",
+				"coreCount_other": "{{count}} cores",
+				"ofTotal": "of {{total}}",
+				"freeOfTotal": "free of {{total}}",
+				"download": "↓ {{value}}",
+				"upload": "↑ {{value}}",
+				"quiet": "Quiet",
+				"active": "Active",
+				"busy": "Busy",
+				"description": "Live CPU, memory, storage, network and graphics. System widgets open it."
+			},
 			"thisNetworkNeedsASignInYourNetwork": "This network needs a sign-in your network settings handle.",
 			"connectToThisNetworkInYourNetworkSettings": "Connect to this network in your network settings",
 			"couldnTConnect": "Couldn't connect",

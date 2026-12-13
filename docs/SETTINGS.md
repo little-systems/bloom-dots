@@ -19,8 +19,9 @@ Settings live in `~/.config/bloom/settings.json` (`$XDG_CONFIG_HOME/bloom/settin
 | `bloom-calendar-enabled` | bool | `true` | `true`, `false` | Show the Calendar and timer panel in the notch. |
 | `bloom-calendar-monday-first` | bool | `false` | `true`, `false` | Start calendar weeks on Monday; Sunday remains the default. Grid padding and notch height follow this setting. |
 | `bloom-notch-command-center-enabled` | bool | `true` | `true`, `false` | Show Command Center and its Wi-Fi/Bluetooth subpanels in the notch. |
+| `bloom-notch-system-enabled` | bool | `false` | `true`, `false` | Show the System panel and open it from CPU, memory, disk and network widgets. |
 | `bloom-notch-devices-enabled` | bool | `true` | `true`, `false` | Show the Connected Devices panel in the notch. |
-| `bloom-notch-default-panel` | enum | `"calendar"` | `calendar`, `command-center`, `devices` | Tool panel opened by clicking the collapsed notch when panel memory is off or unavailable. |
+| `bloom-notch-default-panel` | enum | `"calendar"` | `calendar`, `command-center`, `system`, `devices` | Tool panel opened by clicking the collapsed notch when panel memory is off or unavailable. |
 | `bloom-notch-panel-memory` | bool | `true` | `true`, `false` | Reopen the last used notch tool panel. |
 | `bloom-shelf-persist` | bool | `false` | `true`, `false` | Keep Shelf items across shell restarts in local state. |
 | `bloom-status-widgets` | widgets | `{"left":["weather"],"right":["battery"]}` | `{"left": [...], "right": [...]}` of `weather`, `battery`, `cpu`, `ram`, `disk`, `net` | Widgets in the hovered status strip, left and right of the clock. |

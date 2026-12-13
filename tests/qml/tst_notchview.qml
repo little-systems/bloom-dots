@@ -231,6 +231,23 @@ Item {
 			tryCompare(tip, "shown", false, 1000);
 		}
 
+		function test_systemShortcut() {
+			const v = make({ widgets: { left: ["cpu"], right: ["net"] } });
+			settle(v);
+			compare(v.openPanel("system"), "panel disabled");
+			v.enabledPanels = { system: true };
+			mouseMove(v, 500, 18);
+			tryCompare(v, "statusHover", true, 500);
+			wait(600);
+			const w = findChild(v, "widget-cpu");
+			verify(w.clickable);
+			const p = w.mapToItem(v, w.width / 2, w.height / 2);
+			mouseClick(v, p.x, p.y);
+			compare(v.panel, "system");
+			v.enabledPanels = { system: false, calendar: false, devices: false };
+			compare(v.panel, "command-center");
+		}
+
 		function test_tooltipAfterDelay() {
 			const v = make();
 			settle(v);

@@ -159,14 +159,18 @@ Item {
 	// Bloom peeks a hidden notch for as long as the alert shows.
 	onDeviceAlertChanged: if (root.deviceAlert && root.mode === "peek") root.peek(root.deviceAlert.connected === false ? 2600 : 4200)
 	signal panelRemembered(string panel)
+	// Settings can remove the current tool panel while it is open.
+	onEnabledPanelsChanged: {
+		if (Panels.ORDER.includes(root.panel) && !Panels.available(root.enabledPanels).includes(root.panel))
+			root.openPanel("");
+	}
+
 	function openPanel(name) {
 		if (root.lockPreparing || root.sessionLocked) return "locked";
 		const choice = name || Panels.opening(root.lastPanel, root.defaultPanel, root.rememberPanel, root.enabledPanels);
 		if (!choice) return "no enabled panels";
 		if (Panels.ORDER.indexOf(choice) < 0 && choice !== "wifi" && choice !== "bluetooth" && choice !== "shelf") return "unknown panel";
-		if (Panels.ORDER.indexOf(choice) >= 0 && root.enabledPanels[choice] === false
-			&& !(choice === "command-center" && Panels.available(root.enabledPanels).length === 1
-				&& Panels.available(root.enabledPanels)[0] === "command-center")) return "panel disabled";
+		if (Panels.ORDER.indexOf(choice) >= 0 && !Panels.available(root.enabledPanels).includes(choice)) return "panel disabled";
 		if ((choice === "wifi" || choice === "bluetooth") && root.enabledPanels["command-center"] === false) return "panel disabled";
 		root.open = false;
 		root.panel = choice;
@@ -1204,6 +1208,11 @@ Item {
 			sourceComponent: StatusWidget {
 				id: w
 				widgetId: slot.modelData
+				clickable: root.enabledPanels.system === true && ["cpu", "ram", "disk", "net"].includes(slot.modelData)
+				onActivated: {
+					tooltip.hideNow();
+					root.openPanel("system");
+				}
 				textColor: root.textColor
 				battery: root.battery
 				icon: {

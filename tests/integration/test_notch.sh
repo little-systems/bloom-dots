@@ -62,7 +62,9 @@ wait_for "showing again" state_is "visible,y" '{"visible":true,"y":0}'
 pass "setVisible hides and shows the notch"
 
 ipc settings set bloom-notch-mode fixed >/dev/null
-for panel in calendar command-center wifi bluetooth devices shelf; do
+assert_eq "$(ipc notch openPanel system)" "panel disabled" "System is opt-in"
+ipc settings set bloom-notch-system-enabled true >/dev/null
+for panel in calendar command-center system wifi bluetooth devices shelf; do
 	assert_eq "$(ipc notch openPanel "$panel")" "ok" "open $panel"
 	wait_for "the $panel panel" state_is "panel" "{\"panel\":\"$panel\"}"
 done

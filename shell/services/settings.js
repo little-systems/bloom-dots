@@ -81,12 +81,16 @@ var SCHEMA = {
 		type: "bool", default: true,
 		doc: "Show Command Center and its Wi-Fi/Bluetooth subpanels in the notch."
 	},
+	"bloom-notch-system-enabled": {
+		type: "bool", default: false,
+		doc: "Show the System panel and open it from CPU, memory, disk and network widgets."
+	},
 	"bloom-notch-devices-enabled": {
 		type: "bool", default: true,
 		doc: "Show the Connected Devices panel in the notch."
 	},
 	"bloom-notch-default-panel": {
-		type: "enum", values: ["calendar", "command-center", "devices"], default: "calendar",
+		type: "enum", values: ["calendar", "command-center", "system", "devices"], default: "calendar",
 		doc: "Tool panel opened by clicking the collapsed notch when panel memory is off or unavailable."
 	},
 	"bloom-notch-panel-memory": {

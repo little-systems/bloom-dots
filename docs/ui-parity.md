@@ -30,6 +30,7 @@ Settings text remains intentionally larger at the owner's request, with
 | Calendar and timer | `App.tsx` Calendar/timer split view, `App.css` | Split columns, current month grid, editable timer, play/reset, presets |
 | Command Center | `App.tsx` controls, `App.css` | 2×2 monochrome tiles, circular actions, volume and brightness sliders |
 | Wi-Fi and Bluetooth | `components/WifiPanel.tsx`, `BluetoothPanel.tsx`, `QuickPanel.css` | Clock strip, back/title/radio header, expandable rows, explicit actions |
+| System | `components/SystemPanel.tsx`, `SystemPanel.css` | Opt-in 360×236 grid, status shortcuts, shared panel spring and blur exit. Linux uses root filesystem space and the busiest available DRM `gpu_busy_percent` counter, or — when unavailable. |
 | Connected devices and alerts | `components/ConnectedDevicesPanel.tsx`, `devices/*`, `QuickPanel.css` | Grouped device rows, Bloom drawings, reported battery meters |
 | Shelf | `App.tsx` shelf, `App.css` | Empty drop target, horizontal preview cards, open/copy/drag/remove |
 

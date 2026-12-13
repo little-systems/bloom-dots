@@ -261,6 +261,11 @@ var ROWS = [
 		"tab": "notch"
 	},
 	{
+		"label": "System",
+		"key": "linux.notch.system.title",
+		"tab": "notch"
+	},
+	{
 		"label": "Connected Devices",
 		"key": "ui.notchTab.connectedDevices",
 		"tab": "notch"
