@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../../shell/common/render"
 import "../../shell/modules/overlay"
 
 Item {
@@ -88,17 +89,28 @@ Item {
 			mouseDrag(host, p.x, p.y, 100, 40);
 			verify(c.x > x, "moved");
 		}
-		function test_opensWithoutResizingContent() {
+		function test_entrance_data() {
+			return [{ tag: "Windows", style: "bloom" }, { tag: "restrained", style: "macos" }];
+		}
+
+		function test_entrance(data) {
+			Render.animationStyle = data.style;
 			const v = createTemporaryObject(viewComponent, host, { open: false });
 			const c = findChild(v, "card:Notes");
-			compare(c.width, c.fullWidth);
-			compare(c.height, c.fullHeight);
-			verify(c.scale < 1);
+			if (data.style === "macos") {
+				compare(c.width, c.fullWidth);
+				compare(c.height, c.fullHeight);
+				verify(c.scale < 1);
+			} else {
+				verify(c.width < c.fullWidth, "Windows morphs the card size");
+				verify(c.height < c.fullHeight);
+			}
 			verify(!v.shown);
 			v.open = true;
 			tryCompare(c, "width", c.fullWidth, 2000);
 			tryCompare(c, "height", c.fullHeight, 2000);
 			tryCompare(c, "scale", 1, 2000);
+			Render.animationStyle = "bloom";
 		}
 	}
 }

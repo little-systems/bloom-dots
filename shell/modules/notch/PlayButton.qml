@@ -1,10 +1,12 @@
 import QtQuick
+import "../../common/i18n"
 import "../../common"
 
 // Play/pause with Bloom's icon swap: the old icon fades and shrinks, then the
 // new one grows in (AnimatePresence "wait").
 PressArea {
 	id: root
+	tooltipText: root.playing ? I18n.t("notch.calendar.pause") : I18n.t("linux.session.play")
 
 	property bool playing: false
 	property real box: 44

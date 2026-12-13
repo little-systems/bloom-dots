@@ -676,6 +676,8 @@ Item {
 			part(v, "themeMode").forceActiveFocus();
 			keyClick(Qt.Key_Return);
 			verify(part(v, "selectPopup").visible);
+			const list = part(v, "popupList");
+			tryCompare(list.parent, "height", list.y + list.height, 2000, "no empty bottom inset");
 			keyClick(Qt.Key_Down);
 			keyClick(Qt.Key_Return);
 			compare(fakeStore.values["bloom-theme-mode"], "light");

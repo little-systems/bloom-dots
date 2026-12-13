@@ -111,7 +111,11 @@ ShellRoot {
 		app._refreshOnFrame = store.started;
 		win.visible = true;
 	}
-	function hide() { win.visible = false; }
+	function hide() {
+		win.savedWidth = win.width;
+		win.savedHeight = win.height;
+		win.visible = false;
+	}
 
 	SystemStore { id: store; autoStart: false }
 	// The store's queries fork a dozen helpers; start them once the window
@@ -149,10 +153,12 @@ ShellRoot {
 		// keeping it reachable when moved onto a smaller logical screen.
 		readonly property int fixedWidth: Math.min(Tokens.settings.window.width, Math.max(320, (win.screen?.width || 1920) - 32))
 		readonly property int fixedHeight: Math.min(Tokens.settings.window.height, Math.max(240, (win.screen?.height || 1080) - 32))
-		implicitWidth: win.fixedWidth
-		implicitHeight: win.fixedHeight
-		minimumSize: Qt.size(win.fixedWidth, win.fixedHeight)
-		maximumSize: minimumSize
+		property int savedWidth: 0
+		property int savedHeight: 0
+		implicitWidth: win.savedWidth || win.fixedWidth
+		implicitHeight: win.savedHeight || win.fixedHeight
+		minimumSize: Qt.size(Math.min(win.fixedWidth, Math.ceil(Tokens.settings.window.minWidth * win.uiScale)),
+			Math.min(win.fixedHeight, Math.ceil(Tokens.settings.window.minHeight * win.uiScale)))
 		visible: !app.preloaded
 		onClosed: app.hide()
 
@@ -198,6 +204,31 @@ ShellRoot {
 			onCityQueried: text => app.searchCity(text)
 			onAddFolderRequested: folderDialog.open()
 		}
+		// Native Wayland resize requests keep edge drags in the compositor.
+		Repeater {
+			model: [
+				{ edges: Qt.LeftEdge, cursor: Qt.SizeHorCursor },
+				{ edges: Qt.RightEdge, cursor: Qt.SizeHorCursor },
+				{ edges: Qt.TopEdge, cursor: Qt.SizeVerCursor },
+				{ edges: Qt.BottomEdge, cursor: Qt.SizeVerCursor },
+				{ edges: Qt.LeftEdge | Qt.TopEdge, cursor: Qt.SizeFDiagCursor },
+				{ edges: Qt.RightEdge | Qt.BottomEdge, cursor: Qt.SizeFDiagCursor },
+				{ edges: Qt.RightEdge | Qt.TopEdge, cursor: Qt.SizeBDiagCursor },
+				{ edges: Qt.LeftEdge | Qt.BottomEdge, cursor: Qt.SizeBDiagCursor }
+			]
+			delegate: MouseArea {
+				required property var modelData
+				readonly property bool horizontalEdge: (modelData.edges & (Qt.LeftEdge | Qt.RightEdge)) !== 0
+				readonly property bool verticalEdge: (modelData.edges & (Qt.TopEdge | Qt.BottomEdge)) !== 0
+				x: (modelData.edges & Qt.RightEdge) ? win.width - width : 0
+				y: (modelData.edges & Qt.BottomEdge) ? win.height - height : 0
+				width: horizontalEdge ? 6 : win.width
+				height: verticalEdge ? 6 : win.height
+				cursorShape: modelData.cursor
+				onPressed: win.startSystemResize(modelData.edges)
+			}
+		}
+
 	}
 
 	Platform.FileDialog {
@@ -285,7 +316,7 @@ ShellRoot {
 		target: "settingsapp"
 		function state(): string {
 			return JSON.stringify({ tab: view.tab, autostart: store.autostart, version: app.version,
-				width: win.width, height: win.height, fixedWidth: win.fixedWidth, fixedHeight: win.fixedHeight,
+				width: win.width, height: win.height, minimumWidth: win.minimumSize.width, maximumWidth: win.maximumSize.width, minimumHeight: win.minimumSize.height, maximumHeight: win.maximumSize.height, fixedWidth: win.fixedWidth, fixedHeight: win.fixedHeight,
 				distribution: store.osInfo, distroLogo: store.distroLogo, architecture: store.architecture, kernel: store.kernel, storeStarted: store.started, visible: win.visible, instance: app.instance, exportStatus: app.exportLabel, importStatus: app.importLabel });
 		}
 		function tab(id: string): string { view.tab = id; return "ok"; }

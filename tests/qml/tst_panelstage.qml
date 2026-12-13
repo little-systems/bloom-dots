@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../../shell/common/render"
 import "../../shell/modules/notch"
 
 // Bloom's panel AnimatePresence: the new panel's opacity springs in
@@ -54,7 +55,12 @@ Item {
 			compare(stage.item.color, Qt.color("red"));
 		}
 
-		function test_switchCrossfades() {
+		function test_switchCrossfades_data() {
+			return [{ tag: "Windows", style: "bloom" }, { tag: "restrained", style: "macos" }];
+		}
+
+		function test_switchCrossfades(data) {
+			Render.animationStyle = data.style;
 			stage.show(a, 12);
 			tryCompare(slots()[0], "opacity", 1, 1000);
 			const old = slots()[0];
@@ -66,9 +72,11 @@ Item {
 			compare(stage.item.color, Qt.color("blue"));
 			wait(50);
 			verify(old.opacity > 0 && old.opacity < 1, `fading at ${old.opacity}`);
-			compare(old.blur, 0, "the default crossfade stays sharp");
+			if (data.style === "macos") compare(old.blur, 0, "restrained crossfade stays sharp");
+			else verify(old.blur > 0, "Windows crossfade blurs the outgoing panel");
 			tryVerify(() => slots().length === 1, 500, "gone after 0.1 s");
 			compare(slots()[0].x, 0);
+			Render.animationStyle = "bloom";
 		}
 
 		// Bloom's exiting panel is still width: 100% with overflow hidden: it

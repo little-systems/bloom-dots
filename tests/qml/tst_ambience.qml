@@ -67,7 +67,7 @@ Item {
 			verify(moving.artOpacity > 0.1 && moving.artOpacity < 0.9, `fading, ${moving.artOpacity}`);
 			tryCompare(moving, "shownSource", host.artB, 1000);
 			tryCompare(moving, "zoom", 1.8, 1000);
-			compare(moving.artOpacity, 1);
+			tryCompare(moving, "artOpacity", 1, 1000);
 		}
 
 		function test_glowFadesWhenInactive() {

@@ -13,8 +13,8 @@ Item {
 	property real stiffness: 500
 	property real damping: 30
 	property real mass: 1
-	// The default style settles without overshoot across every spring-driven
-	// surface. Bloom mode keeps the original imported physics.
+	// Bloom mode keeps the imported Windows physics. The optional macos style
+	// settles without overshoot across every spring-driven surface.
 	readonly property real effectiveDamping: Render.macMotion ? Math.max(damping, 2 * Math.sqrt(stiffness * mass)) : damping
 	// Negative means framer-motion's default (see spring.js restThresholds).
 	property real restDelta: -1

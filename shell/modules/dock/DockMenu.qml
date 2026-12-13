@@ -156,7 +156,7 @@ Item {
 		x: box.pos.left
 		y: box.pos.top
 		width: Tokens.dock.menu.width
-		height: column.implicitHeight + 2 * Tokens.dock.menu.padding
+		height: column.implicitHeight + Tokens.dock.menu.padding
 
 		Column {
 			id: column
@@ -190,7 +190,7 @@ Item {
 				// Bloom: left 100%, bottom -6px: its bottom 6 px below the row's.
 				y: anchorRow ? column.y + anchorRow.y + anchorRow.height + Tokens.dock.menu.padding - height : 0
 				width: Tokens.dock.menu.width
-				height: sub.implicitHeight + 2 * Tokens.dock.menu.padding
+				height: sub.implicitHeight + Tokens.dock.menu.padding
 
 				Column {
 					id: sub

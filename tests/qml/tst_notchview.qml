@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import "../../shell/common/render"
 import "../../shell/modules/notch"
 
 Item {
@@ -212,6 +213,22 @@ Item {
 			compare(findChild(v, "widget-battery"), null);
 			verify(findChild(v, "widget-weather") !== null);
 			compare(v.target.width, 300, "width still counts configured widgets, as Bloom");
+		}
+
+		function test_activityHoverPreview() {
+			const v = make({ shelfCount: 3 });
+			settle(v);
+			const bubble = findChild(v, "shelfBubble");
+			tryCompare(bubble, "opacity", 1, 1000);
+			const p = bubble.mapToItem(v, bubble.width / 2, bubble.height / 2);
+			mouseMove(v, p.x, p.y);
+			const tip = findChild(v, "statusTooltip");
+			verify(!tip.shown, "previews wait for a deliberate hover");
+			tryCompare(tip, "shown", true, 1000);
+			compare(tip.text, bubble.description);
+			verify(tip.x >= 0 && tip.x + tip.width <= 1000, "preview stays on the surface");
+			mouseMove(v, 500, 400);
+			tryCompare(tip, "shown", false, 1000);
 		}
 
 		function test_tooltipAfterDelay() {

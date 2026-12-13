@@ -79,6 +79,7 @@ Item {
 
 	PointerArea {
 		id: pointer
+		tooltipText: root.text
 		objectName: "pointer"
 		anchors.fill: parent
 		onClicked: root.clicked()

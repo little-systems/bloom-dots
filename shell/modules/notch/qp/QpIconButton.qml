@@ -1,4 +1,5 @@
 import QtQuick
+import "../../../common/i18n"
 import "../../../common"
 import "../../../common/tokens.js" as Tokens
 
@@ -7,6 +8,10 @@ Item {
 	id: root
 
 	property QtObject theme: QpTheme {}
+	property string description: root.icon === "chevron-left" ? I18n.t("ui.notchTab.commandCenter")
+		: root.icon === "refresh-cw" ? I18n.t("linux.desktop.refresh")
+		: root.icon === "plus" ? I18n.t("ui.bluetoothPanel.addADevice")
+		: root.icon.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")
 	required property string icon
 	// .qp-spin: the refresh icon turns while a scan runs.
 	property bool spinning: false
@@ -60,6 +65,7 @@ Item {
 
 	PointerArea {
 		id: pointer
+		tooltipText: root.description
 		objectName: "pointer"
 		anchors.fill: parent
 		onClicked: root.clicked()

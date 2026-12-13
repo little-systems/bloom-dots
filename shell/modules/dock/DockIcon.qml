@@ -219,7 +219,7 @@ Item {
 		y: -Tokens.dock.tooltip.offset
 		z: 1
 		width: label.implicitWidth + 2 * Tokens.dock.tooltip.paddingH
-		height: label.implicitHeight + 2 * Tokens.dock.tooltip.paddingV
+		height: label.implicitHeight + Tokens.dock.tooltip.paddingV
 		radius: Tokens.dock.tooltip.radius
 		color: root.tooltipBg
 		border.width: root.light ? 1 : 0
@@ -244,7 +244,8 @@ Item {
 
 		Text {
 			id: label
-			anchors.centerIn: parent
+			anchors.horizontalCenter: parent.horizontalCenter
+			y: Tokens.dock.tooltip.paddingV
 			text: root.name
 			color: root.tooltipText
 			font.family: Fonts.family

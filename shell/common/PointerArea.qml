@@ -9,6 +9,12 @@ import QtQuick
 Item {
 	id: root
 
+	property string tooltipText: ""
+	property string tooltipDetail: ""
+	property url tooltipArt: ""
+
+	HoverHint { text: root.tooltipText; detail: root.tooltipDetail; art: root.tooltipArt; pressed: root.pressed }
+
 	property int cursorShape: Qt.PointingHandCursor
 	readonly property bool hovered: hover.hovered
 	readonly property bool pressed: leftTap.pressed

@@ -791,6 +791,7 @@ Item {
 							Behavior on scale { NumberAnimation { duration: Tokens.music.collapsedArt.appearMs; easing.type: Easing.BezierSpline; easing.bezierCurve: [0, 0, 0.58, 1, 1, 1] } }
 
 							// Bloom .album-art { cursor: pointer }
+							HoverHint { text: root.media.title || I18n.t("ui.app.openMusic"); detail: root.media.artist || ""; art: root.media.artUrl || "" }
 							HoverHandler { id: artHover; cursorShape: Qt.PointingHandCursor }
 
 							// Bloom's .album-art-glow-bg: the art itself, rounded, blurred
@@ -1080,9 +1081,30 @@ Item {
 
 		StatusTooltip {
 			id: tooltip
+			z: 20
+			expanded: root.open || root.panel !== ""
 			bg: root.bgExpanded
 			textColor: root.textColor
 			pillBottom: yS.value + hS.value
+			pillLeft: pillArea.x
+			pillRight: pillArea.x + pillArea.width
+		}
+
+		Connections {
+			target: HoverHints
+			function onPreviewChanged() {
+				let item = HoverHints.anchor;
+				while (item && item !== root) item = item.parent;
+				if (item !== root || !root.surfaceVisible) {
+					if (tooltip._hintOwned) tooltip.hideNow();
+					return;
+				}
+				tooltip.text = HoverHints.text;
+				tooltip.detail = HoverHints.detail;
+				tooltip.art = HoverHints.art;
+				tooltip.showFor(HoverHints.anchor);
+				tooltip._hintOwned = true;
+			}
 		}
 
 		// Edge reveal band (Wayland stand-in for Bloom's top-edge hook).
@@ -1221,6 +1243,8 @@ Item {
 					if (w.hovered) {
 						if (slot.modelData === "battery")
 							root.batteryHovered();
+						tooltip.detail = "";
+						tooltip.art = "";
 						tooltip.text = w.tip;
 						tooltip.showFor(w);
 					} else {

@@ -137,6 +137,15 @@ Item {
 			verify(Math.abs(boxBottom - (itemBottom + 6)) < 1, `submenu bottom ${boxBottom}, item bottom ${itemBottom}`);
 		}
 
+		function test_noBottomInsetAfterTheLastAction() {
+			const m = make();
+			m.entries = [{kind: "item", key: "last", label: "Last action"}];
+			m.openAt(300, 480);
+			const box = findChild(m, "menu-box");
+			const last = findChild(m, "menu-item-last");
+			compare(last.mapToItem(box, 0, last.height).y, box.height);
+		}
+
 		function test_hoverColours() {
 			const m = make();
 			m.openAt(300, 480);

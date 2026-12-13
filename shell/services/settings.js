@@ -14,8 +14,8 @@ var SCHEMA = {
 		doc: "Display language. system follows LC_ALL, LC_MESSAGES, then LANG. Changes apply live. Untranslated text uses English, message by message; translations are Bloom's (shared) plus Linux-only text in shell/i18n/linux."
 	},
 	"bloom-animation-style": {
-		type: "enum", values: ["macos", "bloom"], default: "macos",
-		doc: "Animation style (config only). macos uses restrained fade, scale and slide entrances with springs that settle without bounce throughout the shell. bloom restores the previous size morphs and spring bounce. Reduce Motion skips movement."
+		type: "enum", values: ["macos", "bloom"], default: "bloom",
+		doc: "Animation style (config only). bloom uses the Windows Bloom size morphs and spring bounce throughout the shell. macos uses restrained fade, scale and slide entrances with springs that settle without bounce. Reduce Motion skips movement."
 	},
 	"bloom-theme-mode": {
 		type: "enum",

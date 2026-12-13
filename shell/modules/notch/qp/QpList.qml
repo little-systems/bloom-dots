@@ -56,7 +56,7 @@ Item {
 		model: rows
 	}
 
-	QpScroll { flickable: view }
+	QpScroll { objectName: "glide"; flickable: view }
 
 	Rectangle {
 		objectName: "scrollbar"

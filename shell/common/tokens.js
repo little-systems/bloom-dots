@@ -192,7 +192,7 @@ var dock = {
 		width: 360, height: 440, radius: 18, tuck: 14,
 		shadow: { y: -12, blur: 40, alpha: 0.4 },
 		search: { margin: 10, marginBottom: 4, paddingV: 10, paddingH: 12, radius: 12, gap: 10, icon: 14, size: 14 },
-		list: { top: 6, side: 10, bottom: 10 },
+		list: { top: 6, side: 10, bottom: 0 },
 		row: { height: 48, paddingV: 8, paddingH: 10, gap: 12, radius: 10, icon: 32, iconRadius: 8, initial: 13, name: 14, pin: 24, pinRadius: 7, pinSize: 15 },
 		label: { size: 11, tracking: 0.66, top: 10, side: 10, bottom: 4 },
 		empty: { size: 13, padding: 40 },

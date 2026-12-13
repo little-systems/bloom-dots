@@ -6,18 +6,21 @@ same layout and action sequence wherever the capability exists.
 
 ## Motion
 
-Owner override, 2026-11-01: use macOS-inspired motion throughout the Linux UI.
-Keep panel contents at their final size while fading, scaling slightly and
-sliding into place. Springs settle without overshoot. Content scrollers use
-the shared `ScrollGlide` for wheel easing and touchpad momentum, with immediate
-interruption by a press, scrollbar or keyboard navigation. Respect Reduce
-Motion during entry and while an animation is running.
+Owner override, 2026-12-13: use Windows Bloom's spring bounce throughout
+the Linux UI. The default animation style is `"bloom"`, using the imported
+Windows spring parameters for notch geometry, panels, dock, OSD, popups,
+notifications and controls. Retargeting preserves velocity so interrupted
+transitions remain continuous.
 
-The previous Bloom size morphs and bouncing springs are available only through
-`"bloom-animation-style": "bloom"` in settings.json. The default is `"macos"`;
-the Settings UI has no animation-style control. This motion policy supersedes
-matching the Windows animation curves. Settings text is also intentionally
-larger at the owner's request: 16 px row labels and 13 px descriptions.
+The restrained fade, scale and slide style remains available through
+`"bloom-animation-style": "macos"` in settings.json. The Settings UI has no
+animation-style control. Respect Reduce Motion during entry and while an
+animation is running. Content scrollers use the shared `ScrollGlide` for
+wheel easing and touchpad momentum, with immediate interruption by a press,
+scrollbar or keyboard navigation.
+
+Settings text remains intentionally larger at the owner's request, with
+16 px row labels and 13 px descriptions.
 
 ## Surface references
 
@@ -88,3 +91,13 @@ Owner updates, 2026-11-01:
   Tests set `BLOOM_THEME_HOME` and `BLOOM_THEME_NO_RELOAD=1` for isolation.
   Application opacity is independent of Bloom; the Translucent Apps feature
   and its setting were removed.
+
+### Owner overrides (2026-12-13)
+
+Settings can be resized by dragging an edge/corner or using the compositor's
+resize gesture; reopening preserves the requested size within the session.
+Hover previews are passive and delayed, use the Windows status-card styling,
+and show control names/status or activity artwork and details. Hover animations
+move the visual layer of Command Center controls, keeping their hit areas fixed.
+Shared dropdowns, dock menus/submenus, and Add App lists have no empty bottom
+inset after the final item. Top/side padding and trigger gaps remain unchanged.

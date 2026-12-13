@@ -65,7 +65,7 @@ Item {
 		opacity: Render.macMotion ? grow.progress : 1
 		transformOrigin: Item.Top
 		width: (root._width + 8) * (Render.macMotion ? 1 : 0.9 + 0.1 * grow.value)
-		height: (Math.min(list.implicitHeight, root._maxList) + 8) * (Render.macMotion ? 1 : grow.value)
+		height: (Math.min(list.implicitHeight, root._maxList) + 4) * (Render.macMotion ? 1 : grow.value)
 		clip: true
 		radius: Tokens.settings.select.radius
 		color: root.theme.bgExpanded

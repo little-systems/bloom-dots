@@ -7,6 +7,9 @@ import "../../common"
 Item {
 	id: root
 
+	property string tooltipText: ""
+	HoverHint { text: root.tooltipText; pressed: left.pressed }
+
 	property real hoverScale: 1
 	property real tapScale: 0.9
 	property real stiffness: 550

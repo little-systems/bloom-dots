@@ -39,6 +39,17 @@ Item {
 			fuzzyCompare(c.r, 0.6, 0.05, `white at 0.6 over black, got ${c}`);
 		}
 
+		function test_hoverAlphaDoesNotReloadTheIcon() {
+			const icon = createTemporaryObject(probeComponent, host);
+			tryCompare(icon, "status", Image.Ready, 1000);
+			const source = icon.source.toString();
+			for (let i = 0; i <= 20; ++i) {
+				icon.color = Qt.rgba(1, 1, 1, 0.6 + i * 0.02);
+				compare(icon.source.toString(), source, "hover must keep the texture");
+				compare(icon.status, Image.Ready);
+			}
+		}
+
 		function test_strokeWidthIsApplied() {
 			verify(thick.source.toString().indexOf(encodeURIComponent('stroke-width="2.2"')) > 0);
 		}

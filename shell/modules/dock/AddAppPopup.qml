@@ -38,7 +38,7 @@ Item {
 	property string _query: ""
 
 	width: Tokens.dock.popup.width
-	height: Tokens.dock.popup.height
+	height: Math.min(Tokens.dock.popup.height, list.y + (root.loading ? skeleton.implicitHeight : root.flat.length ? rows.implicitHeight : empty.implicitHeight))
 	visible: root._open || card.opacity > 0
 	transformOrigin: Item.Bottom
 
@@ -316,6 +316,7 @@ Item {
 			}
 
 			Text {
+				id: empty
 				objectName: "addapp-empty"
 				visible: !root.loading && root.flat.length === 0
 				width: list.width
@@ -331,6 +332,7 @@ Item {
 
 			// Skeleton rows, pulsing only while the card is open and loading.
 			Column {
+				id: skeleton
 				objectName: "addapp-skeleton"
 				visible: root.loading
 				width: list.width

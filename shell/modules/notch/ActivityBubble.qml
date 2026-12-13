@@ -41,6 +41,7 @@ Rectangle {
 	border.color: root.ink
 	Keys.onReturnPressed: root.activated()
 	Keys.onSpacePressed: root.activated()
+	HoverHint { text: root.description; art: root.art }
 	HoverHandler { cursorShape: Qt.PointingHandCursor }
 	TapHandler { onTapped: root.activated() }
 
