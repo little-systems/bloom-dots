@@ -11,7 +11,7 @@ bloom_env
 start_sway
 H="$TEST_TMP/harness"
 mkdir -p "$H" "$XDG_CONFIG_HOME/bloom" "$TEST_TMP/walls" "$TEST_TMP/custom folder"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/assets" "$H/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/assets" "$H/"
 cp "$ROOT/tests/integration/picker-dialog-harness.qml" "$H/shell.qml"
 cp "$ROOT/shell/assets/bloom.png" "$TEST_TMP/walls/custom # café.png"
 printf '{"bloom-weather-enabled":false,"bloom-wallpaper-dir":"%s"}' "$TEST_TMP/walls" > "$XDG_CONFIG_HOME/bloom/settings.json"

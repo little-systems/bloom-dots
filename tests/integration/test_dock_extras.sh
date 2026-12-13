@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 bloom_env
 
 mkdir -p "$TEST_TMP/bin" "$XDG_CONFIG_HOME/bloom" "$TEST_TMP/harness"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$TEST_TMP/harness/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$TEST_TMP/harness/"
 cp "$ROOT/tests/integration/dock-extras-harness.qml" "$TEST_TMP/harness/shell.qml"
 printf '{"bloom-enabled-modules":["dock"],"bloom-dock-mode":"fixed","bloom-dock-extras-position":"left","bloom-dock-extras-folders":"downloads","bloom-dock-extras-recycle-bin":true}\n' >"$XDG_CONFIG_HOME/bloom/settings.json"
 

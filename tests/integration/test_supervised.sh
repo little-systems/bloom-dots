@@ -7,7 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 bloom_env
 HARNESS="$TEST_TMP/harness"
 mkdir -p "$HARNESS"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$HARNESS/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$HARNESS/"
 cp "$ROOT/tests/integration/supervised-harness.qml" "$HARNESS/shell.qml"
 timeout 15 qs --no-color -p "$HARNESS" > "$TEST_TMP/shell.log" 2>&1 || fail "harness exited with an error"
 log_has "RESULT flaky-restarts=true flaky-degraded=true missing=true missing-retries=true steady=true idle-not-running=true" || fail "supervision: $(grep RESULT "$TEST_TMP/shell.log" | head -1)"

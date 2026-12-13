@@ -11,7 +11,7 @@ bloom_env
 start_sway
 H="$TEST_TMP/harness"
 mkdir -p "$H" "$TEST_TMP/pam" "$TEST_TMP/bin" "$XDG_CONFIG_HOME/bloom"
-cp -r "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/assets" "$H/"
+cp -R "$ROOT/shell/services" "$ROOT/shell/common" "$ROOT/shell/modules" "$ROOT/shell/assets" "$H/"
 cp "$ROOT/tests/integration/lock-media-harness.qml" "$H/shell.qml"
 printf 'auth required pam_deny.so\n' > "$TEST_TMP/pam/bloom-test"
 printf '{"bloom-weather-enabled":false,"bloom-lock-media-enabled":true}\n' > "$XDG_CONFIG_HOME/bloom/settings.json"
