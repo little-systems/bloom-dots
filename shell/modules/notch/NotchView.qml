@@ -9,6 +9,7 @@ import "music.js" as Music
 import "pulses.js" as Pulses
 import "panels.js" as Panels
 import "shelf.js" as Shelf
+import "../../services/agents.js" as Agents
 import "../../common/render"
 import "../../common/i18n"
 
@@ -145,8 +146,18 @@ Item {
 	}
 	property var privacy: ({ microphone: false, screen: false })
 	property var agentActivity: null
-	property var agentAttention: []
-	signal agentReplayRequested()
+	// Every agent session (urgent first) and the unread ones (Bloom useAgentAlerts).
+	property var agentSessions: []
+	property var agentUnread: []
+	signal agentFocusRequested(var entry)
+	// The live activity's session list (Bloom agentSessionsExpanded): it
+	// belongs to the live pill, so a panel, the player or losing the active
+	// session collapses it, as does the pointer leaving.
+	property bool agentSessionsExpanded: false
+	onAgentVisibleChanged: if (!root.agentVisible) root.agentSessionsExpanded = false
+	// Unread sessions other than the one the pill already shows.
+	readonly property var agentVisibleUnread: root.agentUnread.filter(e => !root.agentActivity
+		|| e.agent !== root.agentActivity.agent || e.session !== root.agentActivity.session)
 	readonly property Item agentBubbleHit: agentBubble.hitEnabled ? agentBubble : null
 	property real agentNow: 0
 	property bool agentLightTheme: false
@@ -263,7 +274,7 @@ Item {
 	readonly property int widgetCount: root.widgets.left.length + root.widgets.right.length
 	readonly property var target: Logic.geometry(
 		{ ready: root.ready, visible: root.surfaceVisible, hidden: root.hidden, expanded: root.expanded, impacted: root.impacted },
-		(root.panel ? Panels.size(root.panel, root.calendarRows, root.devicesHeight, root.shelfCount) : root.alertVisible ? { width: 330, height: 76 } : root.agentVisible ? { width: agentRow.desiredWidth, height: agentRow.height } : {
+		(root.panel ? Panels.size(root.panel, root.calendarRows, root.devicesHeight, root.shelfCount) : root.alertVisible ? { width: 330, height: 76 } : root.agentVisible ? Agents.pillSize(agentRow.desiredWidth, root.agentSessions.length, root.agentSessionsExpanded) : {
 			width: Music.contentWidth({
 				open: root.open, mode: root.bloomMode, hovered: root.statusHover, onStatusHover: root.musicOnHover,
 				layout: root.layout, visualizer: root.visualizerEnabled, playing: root.media.isPlaying,
@@ -433,7 +444,7 @@ Item {
 			overlapped: root.overlapped, visible: root.surfaceVisible,
 			sessionLocked: root.sessionLocked, lockPreparing: root.lockPreparing, userVisible: root.userVisible,
 			width: root.target.width, height: root.target.height, y: root.target.y,
-			bloomMode: root.bloomMode, open: root.open, panel: root.panel, panelScroll: root.panelScroll, shelfBubble: root._showShelfBubble && !root.alertVisible, musicBubble: root._showMusicBubble, agentBadge: agentBubble.shown, agentBadgeAt: agentBubble.hitEnabled ? root._fromPillCentre(agentBubble) : null, deviceAlert: root.deviceAlert,
+			bloomMode: root.bloomMode, open: root.open, panel: root.panel, panelScroll: root.panelScroll, shelfBubble: root._showShelfBubble && !root.alertVisible, musicBubble: root._showMusicBubble, agentBadge: agentBubble.shown, agentBadgeAt: agentBubble.hitEnabled ? root._fromPillCentre(agentBubble) : null, agentSessionsExpanded: root.agentSessionsExpanded, deviceAlert: root.deviceAlert,
 			pulse: root.pulse, updateDot: root.updates.available && root.updateIndicator
 		};
 	}
@@ -531,6 +542,7 @@ Item {
 			scriptedPanelClose.stop();
 			root.edgeArmed = false;
 		} else if (!activityHandoff.running) {
+			root.agentSessionsExpanded = false;
 			root.open = false;
 			// Bloom's handleMouseLeave: a panel closes as the pointer leaves,
 			// unless it's being typed into; then it closes once released.
@@ -957,12 +969,19 @@ Item {
 				id: agentRow
 				objectName: "agentActivity"
 				width: parent.width
-				y: Math.max(0, (parent.height - height) / 2)
+				// The compact row sits at the top of the expanded list.
+				height: root.agentSessionsExpanded ? Math.max(36, parent.height) : 36
+				y: root.agentSessionsExpanded ? 0 : Math.max(0, (parent.height - height) / 2)
 				entry: root.agentVisible ? root.agentActivity : null
+				sessions: root.agentSessions
+				expanded: root.agentSessionsExpanded
 				now: root.agentNow
 				light: root.agentLightTheme
 				ink: root.textColor
 				mutedInk: root.textMuted
+				badgeFill: root.bgExpanded
+				onToggleRequested: root.agentSessionsExpanded = !root.agentSessionsExpanded
+				onFocusRequested: session => root.agentFocusRequested(session)
 			}
 			DeviceAlert {
 				id: alertSurface
@@ -1007,20 +1026,21 @@ Item {
 
 		ActivityBubble {
 			id: agentBubble
-			objectName: "agentAttentionBubble"
+			objectName: "agentUnreadBubble"
 			leading: true
-			shown: root._showActivities && root.agentAttention.length > 0
-				&& root.agentActivity?.kind !== "attention" && !root.alertVisible
+			shown: root._showActivities && root.agentVisibleUnread.length > 0
+				&& !root.agentSessionsExpanded && !root.alertVisible
 			x: pillArea.x - width - (root._showShelfBubble ? shelfBubble.width + 16 : 8)
 			y: pillArea.y + 3
 			color: root.statusHover ? root.bgExpanded : root.bg
-			ink: "#e9b873"
+			// Bloom .agent-bubble: the top unread session's status colour.
+			ink: Agents.kindColor(root.agentVisibleUnread[0]?.kind === "attention" || root.agentVisibleUnread[0]?.kind === "error" ? root.agentVisibleUnread[0].kind : "ready", root.agentLightTheme)
 			contentPadding: 8
-			agent: root.agentAttention[0]?.agent ?? ""
+			agent: root.agentVisibleUnread[0]?.agent ?? ""
 			light: root.agentLightTheme
-			label: String(root.agentAttention.length)
-			description: I18n.tCount("agentActivity.attentionBadge", root.agentAttention.length)
-			onActivated: root.agentReplayRequested()
+			label: String(root.agentVisibleUnread.length)
+			description: I18n.tCount("agentActivity.unreadBadge", root.agentVisibleUnread.length)
+			onActivated: if (root.agentVisibleUnread.length) root.agentFocusRequested(root.agentVisibleUnread[0])
 		}
 
 		ActivityBubble {
@@ -1034,7 +1054,7 @@ Item {
 			ink: root.textColor
 			icon: "inbox"
 			label: String(root.shelfCount)
-			description: I18n.tCount("linux.notch.openShelf", root.shelfCount)
+			description: I18n.tCount("ui.app.openShelfCount", root.shelfCount)
 			onActivated: { activityHandoff.restart(); root.openPanel("shelf"); }
 		}
 		ActivityBubble {

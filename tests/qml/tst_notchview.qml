@@ -66,23 +66,60 @@ Item {
 
 		function centre(v) { return { x: 500, y: v.target.height / 2 }; }
 
-		function test_attentionBadgeReplaysAndStaysBesideShelf() {
-			const entry = { agent: "codex", kind: "attention", started: 0, received: 1 };
-			const v = make({ shelfCount: 2, agentAttention: [entry] });
+		function test_unreadBadgeFocusesAndStaysBesideShelf() {
+			const entry = { agent: "codex", session: "a", kind: "attention", started: 0, received: 1, unread: true };
+			const v = make({ shelfCount: 2, agentUnread: [entry] });
 			settle(v);
-			const badge = findChild(v, "agentAttentionBubble");
+			const badge = findChild(v, "agentUnreadBubble");
 			verify(v.stateObject().agentBadge);
 			const shelf = findChild(v, "shelfBubble");
 			verify(badge.x + badge.width < shelf.x);
-			const replay = createTemporaryObject(spyComponent, host, { target: v, signalName: "agentReplayRequested" });
+			compare(badge.ink, Qt.color("#e9b873"));
+			const focus = createTemporaryObject(spyComponent, host, { target: v, signalName: "agentFocusRequested" });
 			badge.activated();
-			compare(replay.count, 1);
+			compare(focus.count, 1);
+			compare(focus.signalArguments[0][0].session, "a");
+			// The session the pill already shows isn't counted beside it.
 			v.agentActivity = entry;
 			verify(!v.stateObject().agentBadge);
 			v.agentActivity = null;
 			verify(v.stateObject().agentBadge);
-			v.agentAttention = [];
+			v.agentUnread = [Object.assign({}, entry, { kind: "ready" })];
+			compare(badge.ink, Qt.color("#8ee0c4"));
+			v.agentUnread = [];
 			verify(!v.stateObject().agentBadge);
+		}
+
+		// Bloom #436: the agent control expands every session under the live pill.
+		function test_agentSessionsExpandAndCollapse() {
+			const v = make({});
+			settle(v);
+			const sessions = [
+				{ agent: "claude", session: "a", project: "bloom", kind: "attention", started: 0, received: 1, unread: true },
+				{ agent: "codex", session: "b", project: "dots", kind: "working", activity: "editing", started: 0, received: 1, unread: false },
+				{ agent: "opencode", session: "c", project: "web", kind: "ready", started: 0, received: 1, unread: true }];
+			v.agentSessions = sessions;
+			v.agentUnread = [sessions[0], sessions[2]];
+			v.agentActivity = sessions[1];
+			const row = findChild(v, "agentActivity");
+			const count = findChild(row, "sessionCount");
+			tryVerify(() => count.visible, 1000, "the collapsed control counts the sessions");
+			compare(v.target.height, 36);
+			compare(v.target.width, row.desiredWidth + 24);
+			verify(v.stateObject().agentBadge);
+			row.toggleRequested();
+			verify(v.agentSessionsExpanded);
+			compare(v.target.height, 36 + 11 + 3 * 42);
+			compare(v.target.width, Math.max(400, row.desiredWidth + 24));
+			verify(!count.visible);
+			verify(!v.stateObject().agentBadge, "the bubble steps aside while the list is open");
+			const list = findChild(row, "sessionRows");
+			compare(list.count, 3);
+			const focus = createTemporaryObject(spyComponent, host, { target: v, signalName: "agentFocusRequested" });
+			row.focusRequested(sessions[2]);
+			compare(focus.signalArguments[0][0].session, "c");
+			v.agentActivity = null;
+			verify(!v.agentSessionsExpanded, "losing the live activity collapses it");
 		}
 
 		function test_agentActivitySharesTheNotchWithMusicAndPanels() {
@@ -93,7 +130,7 @@ Item {
 			const row = findChild(v, "agentActivity");
 			compare(v.bloomMode, "agent");
 			compare(v.target.height, 36);
-			compare(v.target.width, 224);
+			compare(v.target.width, 264, "Bloom's 240 minimum plus the pill's 24");
 			compare(row.label, "Editing");
 			verify(v.stateObject().musicBubble);
 			mouseClick(v, 500, 18);

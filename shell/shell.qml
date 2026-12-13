@@ -106,6 +106,14 @@ ShellRoot {
 			return !windows.some(loader => loader.item && !loader.item.view.agentBlocked);
 		}
 	}
+	Binding {
+		target: AgentAlerts
+		property: "hold"
+		value: {
+			const windows = notchLoader.active ? notchLoader.item?.instances ?? [] : [];
+			return windows.some(loader => loader.item && loader.item.view.agentSessionsExpanded);
+		}
+	}
 
 	LoginScreen {}
 
@@ -657,7 +665,8 @@ ShellRoot {
 		function test(agent: string, kind: string): string { return AgentAlerts.test(agent, kind, kind === "working" ? "thinking" : ""); }
 		function state(): string {
 			return JSON.stringify({ enabled: AgentAlerts.enabled, entries: AgentAlerts.state.entries.length,
-				active: AgentAlerts.active ? { agent: AgentAlerts.active.agent, kind: AgentAlerts.active.kind, activity: AgentAlerts.active.activity ?? "" } : null });
+				active: AgentAlerts.active ? { agent: AgentAlerts.active.agent, kind: AgentAlerts.active.kind, activity: AgentAlerts.active.activity ?? "" } : null,
+				sessions: AgentAlerts.sessions.length, unread: AgentAlerts.unread.length });
 		}
 	}
 

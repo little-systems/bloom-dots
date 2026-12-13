@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Io
 import "agents.js" as Logic
 
-// Agent live activities (docs/specs round 3, D; Bloom useAgentAlerts.ts and
-// agent_alerts.rs at 63a9bf5). `bloom agent-hook` delivers events with
+// Agent live activities (docs/specs round 3, D; Bloom useAgentAlerts.ts at
+// cb6e139, agent_alerts.rs at 63a9bf5). `bloom agent-hook` delivers events with
 // `qs ipc call agents event <json>`; the queue lives in memory only, so a
 // restart or turning alerts off clears it. The Island sets `blocked` while a
 // panel, the shelf, a device alert or an announcement holds it.
@@ -17,7 +17,12 @@ Singleton {
 	property bool blocked: false
 	property var state: Logic.EMPTY
 	readonly property var active: root.blocked ? null : root.state.active
-	readonly property var attention: root.state.entries.filter(entry => entry.kind === "attention")
+	// The Island sets `hold` while its session list is expanded: the live
+	// activity then owns the pill until the user collapses it.
+	property bool hold: false
+	readonly property var sessions: Logic.sessions(root.state.entries)
+	readonly property var unread: Logic.unread(root.state.entries)
+	readonly property bool _soleAttention: Logic.holdSoleAttention(root.state.entries, root.state.active)
 	readonly property bool hasEntries: root.state.entries.length > 0
 	// Wall clock for elapsed time, ticking while an activity shows.
 	property real now: Date.now()
@@ -60,9 +65,9 @@ Singleton {
 		return "ok";
 	}
 
-	function replay() {
-		if (root.attention.length)
-			root._dispatch({ type: "replay", entry: root.attention[0] });
+	function focus(entry) {
+		if (entry)
+			root._dispatch({ type: "focus", entry: entry });
 	}
 
 	function dismiss() {
@@ -100,10 +105,13 @@ Singleton {
 			hasEntries: root.hasEntries, active: !!root.state.active })
 		onTriggered: root._dispatch({ type: "present", now: Date.now() })
 	}
-	// A finished activity holds the Island, then steps aside.
+	// A finished activity holds the Island, then steps aside. A lone
+	// attention state stays in the pill; a lone completed response finishes
+	// normally and is acknowledged without a side bubble.
 	Timer {
 		interval: root.state.active?.session === "bloom-preview" && root.state.active?.kind === "working" ? 4000 : Logic.holdMs(root.state.active ? root.state.active.kind : "")
-		running: !!root.state.active && (root.state.active.kind !== "working" || root.state.active.session === "bloom-preview") && !root.blocked
+		running: !!root.state.active && (root.state.active.kind !== "working" || root.state.active.session === "bloom-preview")
+			&& !root.blocked && !root.hold && !root._soleAttention
 		onTriggered: {
 			if (root.state.active.kind === "working") root.dismiss();
 			else root._dispatch({ type: "finish" });
