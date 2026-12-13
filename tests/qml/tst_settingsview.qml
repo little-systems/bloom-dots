@@ -374,9 +374,9 @@ Item {
 		function test_languageRow() {
 			const v = make("general");
 			const select = part(v, "language");
-			compare(select.options.map(o => o.label), ["System default", "English", "Русский", "Français", "Español",
+			compare(select.options.map(o => o.label), ["System default", "English", "Italiano", "Русский", "Français", "Español",
 				"Português (Brasil)", "Português (Portugal)"]);
-			compare(select.options.map(o => o.value), ["system", "en", "ru", "fr", "es", "pt-BR", "pt-PT"]);
+			compare(select.options.map(o => o.value), ["system", "en", "it", "ru", "fr", "es", "pt-BR", "pt-PT"]);
 			compare(select.value, "system");
 			select.activated("ru");
 			compare(v.store.values["bloom-language"], "ru");

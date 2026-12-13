@@ -23,7 +23,7 @@ Item {
 		y: 2
 		height: 20
 		verticalAlignment: Text.AlignVCenter
-		text: I18n.t("linux.notch.system.title")
+		text: I18n.t("notch.system.title")
 		color: Theme.text
 		font.family: Fonts.family
 		font.pixelSize: Fonts.px(12.5)
@@ -104,18 +104,18 @@ Item {
 			width: (root.width - 6) / 2
 			height: root.topHeight
 			icon: "cpu"
-			label: I18n.t("linux.notch.system.processor")
+			label: I18n.t("notch.system.processor")
 			value: root.dataPoint ? SystemStats.cpu + "%" : "—"
-			detail: root.dataPoint ? I18n.tCount("linux.notch.system.coreCount", root.dataPoint.cores) : ""
+			detail: root.dataPoint ? I18n.tCount("notch.system.coreCount", root.dataPoint.cores) : ""
 		}
 		Tile {
 			width: (root.width - 6) / 2
 			height: root.topHeight
 			icon: "memory-stick"
-			label: I18n.t("linux.notch.system.memory")
+			label: I18n.t("notch.system.memory")
 			readonly property var mem: root.dataPoint?.mem
 			value: mem ? Stats.panelBytes((mem.total - mem.available) * 1024) : "—"
-			detail: mem ? I18n.t("linux.notch.system.ofTotal", { total: Stats.panelBytes(mem.total * 1024) }) : ""
+			detail: mem ? I18n.t("notch.system.ofTotal", { total: Stats.panelBytes(mem.total * 1024) }) : ""
 		}
 	}
 
@@ -128,29 +128,29 @@ Item {
 			width: root.smallWidth
 			height: parent.height
 			icon: "hard-drive"
-			label: I18n.t("linux.notch.system.storage")
+			label: I18n.t("notch.system.storage")
 			value: root.dataPoint ? Stats.panelBytes(root.dataPoint.diskAvail) : "—"
-			detail: root.dataPoint ? I18n.t("linux.notch.system.freeOfTotal", { total: Stats.panelBytes(root.dataPoint.diskTotal) }) : ""
+			detail: root.dataPoint ? I18n.t("notch.system.freeOfTotal", { total: Stats.panelBytes(root.dataPoint.diskTotal) }) : ""
 		}
 		Tile {
 			compact: true
 			width: root.smallWidth
 			height: parent.height
 			icon: "arrow-up-down"
-			label: I18n.t("linux.notch.system.network")
-			value: root.dataPoint ? I18n.t("linux.notch.system.download", { value: Stats.panelBytes(SystemStats.down) + "/s" }) : "—"
-			detail: root.dataPoint ? I18n.t("linux.notch.system.upload", { value: Stats.panelBytes(SystemStats.up) + "/s" }) : ""
+			label: I18n.t("notch.system.network")
+			value: root.dataPoint ? I18n.t("notch.system.download", { value: Stats.panelBytes(SystemStats.down) + "/s" }) : "—"
+			detail: root.dataPoint ? I18n.t("notch.system.upload", { value: Stats.panelBytes(SystemStats.up) + "/s" }) : ""
 		}
 		Tile {
 			compact: true
 			width: root.smallWidth
 			height: parent.height
 			icon: "monitor-cog"
-			label: I18n.t("linux.notch.system.graphics")
+			label: I18n.t("notch.system.graphics")
 			readonly property var gpu: root.dataPoint?.gpu
 			value: gpu == null ? "—" : gpu + "%"
-			detail: gpu == null ? "" : gpu < 15 ? I18n.t("linux.notch.system.quiet")
-				: gpu < 60 ? I18n.t("linux.notch.system.active") : I18n.t("linux.notch.system.busy")
+			detail: gpu == null ? "" : gpu < 15 ? I18n.t("notch.system.quiet")
+				: gpu < 60 ? I18n.t("notch.system.active") : I18n.t("notch.system.busy")
 		}
 	}
 }

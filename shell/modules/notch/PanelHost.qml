@@ -32,7 +32,7 @@ Item {
 	Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
 	readonly property string title: panel === "command-center" ? I18n.t("ui.notchTab.commandCenter")
 		: panel === "wifi" ? I18n.t("notch.commandCenter.wifi") : panel === "bluetooth" ? I18n.t("notch.commandCenter.bluetooth")
-		: panel === "system" ? I18n.t("linux.notch.system.title")
+		: panel === "system" ? I18n.t("notch.system.title")
 		: panel === "devices" ? I18n.t("ui.notchTab.connectedDevices") : panel === "calendar" ? I18n.t("preview.panels.calendar") : I18n.t("ui.notchTab.shelf")
 
 	// Bloom's time-center: the notch clock (or timer), with the panel arrows

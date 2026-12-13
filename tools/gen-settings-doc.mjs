@@ -14,6 +14,7 @@ const allowed = s => {
 		const aliases = s.aliases ? Object.keys(s.aliases).map(a => ` (\`${a}\` = \`${s.aliases[a]}\`)`).join("") : "";
 		return s.values.map(v => `\`${v}\``).join(", ") + aliases;
 	}
+	if (s.type === "ids") return `desktop ids, up to ${s.maxItems}`;
 	if (s.type === "list") return s.values.map(v => `\`${v}\``).join(", ");
 	if (s.type === "widgets") return `\`{"left": [...], "right": [...]}\` of ${s.values.map(v => `\`${v}\``).join(", ")}`;
 	if (s.type === "number") return `${s.min} to ${s.max}${s.nullable ? ", or `null`" : ""}`;

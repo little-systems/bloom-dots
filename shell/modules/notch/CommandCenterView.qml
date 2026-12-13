@@ -124,7 +124,7 @@ Item {
 			icon: "bloom-bluetooth"
 			status: !root.bluetoothPowered ? I18n.t("notch.commandCenter.off")
 				: root.bluetoothNames.length === 1 ? root.bluetoothNames[0]
-				: root.bluetoothNames.length > 1 ? `${root.bluetoothNames.length} connected`
+				: root.bluetoothNames.length > 1 ? I18n.tCount("ui.app.connectedCount", root.bluetoothNames.length)
 				: I18n.t("notch.commandCenter.on")
 			active: root.bluetoothPowered
 			hasMore: true

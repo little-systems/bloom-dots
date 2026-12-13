@@ -262,7 +262,7 @@ var ROWS = [
 	},
 	{
 		"label": "System",
-		"key": "linux.notch.system.title",
+		"key": "ui.notchTab.system",
 		"tab": "notch"
 	},
 	{
@@ -361,6 +361,11 @@ var ROWS = [
 	{
 		"label": "Show Background Apps",
 		"key": "ui.dockTab.showBackgroundApps",
+		"tab": "dock"
+	},
+	{
+		"label": "Show Hidden Tray Icons",
+		"key": "settings.dock.showHiddenIcons",
 		"tab": "dock"
 	},
 	{
