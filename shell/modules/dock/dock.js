@@ -70,9 +70,20 @@ var workspacesKey = "|workspaces|";
 // running apps (an app left with only its tray icon among them, Bloom's
 // is_background). showBackground false (bloom-dock-show-background-apps)
 // drops those and the tray-only icons; pinned apps keep their gray dot (owner:
-// unlike Bloom on Windows). Tray actions stay in the menus.
-function slots(items, separator, segmentCells, extras, extrasPosition, trayOnly, showBackground) {
+// unlike Bloom on Windows). Tray actions stay in the menus. `hidden`
+// (bloom-dock-show-hidden-icons, bloom-dock-hidden-background-paths): with
+// icons on, unpinned background apps and tray-only icons move to the hidden
+// tray popup behind a last toggle slot; listed ids leave the dock while they
+// have no window.
+var trayToggleKey = "|tray-toggle|";
+
+function keepsBackground(item, hidden) {
+	return !(item.background && ((hidden && hidden.icons) || ((hidden && hidden.ids) || []).indexOf(String(item.id).toLowerCase()) >= 0));
+}
+
+function slots(items, separator, segmentCells, extras, extrasPosition, trayOnly, showBackground, hidden) {
 	const background = showBackground !== false;
+	const hiddenIcons = !!(hidden && hidden.icons);
 	const app = pinned => i => ({ key: i.id, kind: "app", pinned: pinned, name: i.name, icon: i.icon,
 		windows: i.windows.length, backgroundDot: (pinned || background) && !!i.hasTray && i.windows.length === 0 });
 	const extra = e => ({ key: "extra:" + e.key, kind: "extra", extraKind: e.kind, count: e.count || 0,
@@ -95,8 +106,8 @@ function slots(items, separator, segmentCells, extras, extrasPosition, trayOnly,
 	out.push.apply(out, items.pinned.map(app(true)));
 	if (separator && items.pinned.length > 0 && items.unpinned.length > 0)
 		out.push({ key: dividerKey, kind: "divider", pinned: false, name: "", icon: "", windows: 0 });
-	out.push.apply(out, items.unpinned.filter(i => background || !i.background).map(app(false)));
-	if (background && trayOnly && trayOnly.length > 0) {
+	out.push.apply(out, items.unpinned.filter(i => (background || !i.background) && keepsBackground(i, hidden)).map(app(false)));
+	if (background && !hiddenIcons && trayOnly && trayOnly.length > 0) {
 		if (appsCount > 0) out.push({ key: dividerKey + "tray", kind: "divider", pinned: false, name: "", icon: "", windows: 0 });
 		out.push.apply(out, trayOnly.map(tray));
 	}
@@ -104,7 +115,41 @@ function slots(items, separator, segmentCells, extras, extrasPosition, trayOnly,
 		if (appsCount > 0) out.push({ key: dividerKey + "extras", kind: "divider", pinned: false, name: "", icon: "", windows: 0 });
 		out.push.apply(out, shownExtras.map(extra));
 	}
+	if (hiddenIcons)
+		out.push({ key: trayToggleKey, kind: "trayToggle", pinned: false, name: "", icon: "", windows: 0 });
 	return out;
+}
+
+// Bloom selectHiddenTrayApps: every tray icon the dock doesn't show, in tray
+// order, one cell each. A background app's icons carry its own icon and name;
+// `label` is the tray item's title, else the app's name, numbered when an app
+// has several (Bloom trayIconLabel and dock.tray.iconLabel).
+function hiddenTrayIcons(items, background, trayOnly, showBackground, hidden) {
+	const out = [];
+	const shown = showBackground !== false;
+	for (const b of background || []) {
+		const item = (items.unpinned || []).find(i => i.id === b.id && i.background);
+		if (!item || (shown && keepsBackground(item, hidden)))
+			continue;
+		(b.trays || []).forEach((t, i) => out.push({ key: t.key, name: String(t.title || "").trim() || item.name,
+			icon: item.icon || "", index: i + 1, count: b.trays.length, hasMenu: !!t.hasMenu }));
+	}
+	if (!shown || (hidden && hidden.icons))
+		for (const t of trayOnly || [])
+			out.push({ key: t.key, name: String(t.title || "").trim() || t.id || "Tray app", icon: t.icon || "",
+				index: 1, count: 1, hasMenu: !!t.hasMenu });
+	return out;
+}
+
+// Bloom's tray popup box: up to four 48 px columns plus 16 (208 when empty),
+// right-aligned to the toggle and kept 12 px inside the dock's shoulders.
+function trayPopupLayout(count, toggleRight, dockLeft, dockRight, viewWidth) {
+	const columns = Math.min(4, Math.max(1, count));
+	const desired = Math.min(count ? columns * 48 + 16 : 208, Math.max(1, viewWidth - 32));
+	const inset = 12;
+	const width = Math.min(desired, Math.max(1, dockRight - dockLeft - inset * 2));
+	const left = Math.min(Math.max(toggleRight - width, dockLeft + inset), dockRight - inset - width);
+	return { left: left, width: width, columns: Math.max(1, Math.min(columns, Math.floor((width - 16 + 4) / 48))) };
 }
 
 
@@ -128,6 +173,8 @@ function reconcile(prev, nextKeys, expired) {
 }
 
 function _width(key, cells) {
+	if (key === trayToggleKey)
+		return ICON;
 	if (key === workspacesKey)
 		return segmentWidth(cells);
 	return key.startsWith(dividerKey) ? DIVIDER_SPAN : ICON;
@@ -281,7 +328,10 @@ function menuFor(t, translate) {
 	if (t.kind === "folder" || t.kind === "custom")
 		return [_item("open", tr("linux.dock.openFolder", "Open Folder")), _divider, _item("remove", tr("ui.dock.removeFromDock", "Remove from Dock"))];
 	if (t.kind === "tray") return [_trayEntry({ key: t.trayKey, hasMenu: t.hasMenu, entries: t.entries }, "", tr, tr("linux.dock.activate", "Activate"))];
-	const bloom = { kind: "submenu", key: "bloom", label: tr("dock.menu.bloomOptions", "Bloom Options"), children: [_item("restart", tr("dock.options.restart", "Restart Bloom")), _divider, _item("quit", tr("dock.options.quit", "Quit Bloom"), true)] };
+	const bloomItems = [_item("restart", tr("dock.options.restart", "Restart Bloom"))];
+	if (t.hiddenBackgroundCount > 0)
+		bloomItems.push(_item("show-hidden-background", tr("dock.options.showHiddenBackground", "Show Hidden Background Apps")));
+	const bloom = { kind: "submenu", key: "bloom", label: tr("dock.menu.bloomOptions", "Bloom Options"), children: bloomItems.concat([_divider, _item("quit", tr("dock.options.quit", "Quit Bloom"), true)]) };
 	const addApp = _item("add-app", tr("dock.menu.addApp", "Add App to Dock..."));
 	// Owner: the default task manager, first as on Bloom's taskbar menu.
 	if (t.kind === "background")
@@ -295,6 +345,14 @@ function menuFor(t, translate) {
 		out.push(_divider, _item("change-icon", tr("dock.menu.changeIcon", "Change Icon...")));
 		if (t.hasCustomIcon)
 			out.push(_item("reset-icon", tr("dock.menu.resetIcon", "Reset Icon")));
+	}
+	// Bloom: an unpinned app with a tray icon can stay out of the dock while
+	// it has no window, unless the hidden tray already takes it.
+	if (!t.pinned && (t.running || !!t.background) && (t.trays || []).length > 0 && !t.showHiddenIcons) {
+		if (out.length > 0)
+			out.push(_divider);
+		out.push(t.hiddenInBackground ? _item("show-background", tr("dock.menu.showInBackground", "Show in Dock when in Background"))
+			: _item("hide-background", tr("dock.menu.hideInBackground", "Hide from Dock when in Background")));
 	}
 	if (out.length > 0)
 		out.push(_divider);

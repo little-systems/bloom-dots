@@ -33,6 +33,7 @@ Settings text remains intentionally larger at the owner's request, with
 | System | `components/SystemPanel.tsx`, `SystemPanel.css` | Opt-in 360×236 grid, status shortcuts, shared panel spring and blur exit. Linux uses root filesystem space and the busiest available DRM `gpu_busy_percent` counter, or — when unavailable. |
 | Connected devices and alerts | `components/ConnectedDevicesPanel.tsx`, `devices/*`, `QuickPanel.css` | Grouped device rows, Bloom drawings, reported battery meters |
 | Shelf | `App.tsx` shelf, `App.css` | Empty drop target, horizontal preview cards, open/copy/drag/remove |
+| Agent live activity | `components/AgentAlert.tsx`, `AgentAlert.css`, `agentAlerts.ts` | Agent control with session count, expanded 42 px rows (four visible, then scroll), unread tints and side bubble, lone attention held in the pill, lone result acknowledged after its toast |
 
 The 2026-10-29 Phase 5 parity pass ports these layouts and the original device
 drawings. Platform features absent from the current Linux backend still need
@@ -102,3 +103,34 @@ and show control names/status or activity artwork and details. Hover animations
 move the visual layer of Command Center controls, keeping their hit areas fixed.
 Shared dropdowns, dock menus/submenus, and Add App lists have no empty bottom
 inset after the final item. Top/side padding and trigger gaps remain unchanged.
+
+### Windows 3.11.0 port (2026-12-13)
+
+Ported from Windows `cb6e139` (v3.11.0 plus the `website/` retirement):
+
+- Catalogs synced, Italian added (`it`), and the System panel and shelf
+  count use the shared Windows strings instead of Linux copies.
+- Expandable agent sessions (#436) and the lone-result acknowledgement
+  (00262b3). The agent pill now adds Bloom's 24 px around its fit width, which
+  the Linux pill had left out.
+- Hidden tray popup (fe5e79f): `bloom-dock-show-hidden-icons` adds the
+  chevron toggle at the right end of the dock. Its popup lists every SNI icon
+  the dock doesn't show: background apps' icons with their app's icon, and
+  tray-only icons. Left click activates, right click opens the item's menu.
+  `bloom-dock-hidden-background-paths` holds desktop ids, set from an unpinned
+  app's menu.
+- The Command Center's Bluetooth count is translated (34cc87e).
+
+Not ported, as platform gaps:
+
+- A grouped app's click minimizing its active window (e399552). Hyprland has
+  no minimize, so clicking an app whose window is in front still cycles its
+  windows. The preview half of that change already holds here: previews are
+  not inside the dock item.
+- Settings has no native tooltip on a disabled toggle. The notch's last
+  enabled panel gives `ui.notchTab.atLeastOnePanel` as its accessible
+  description.
+- Windows-only fixes: layered hit-testing (35b8a5a, 317ec82), DPI geometry
+  (a24169d), dock hit geometry (63e998a), ARM64 installers (19f8bc9) and Add
+  App's Win32 activation (5aa8b94; here the layer surface takes keyboard
+  focus on demand while the card is open).

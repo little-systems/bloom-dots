@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import qs.services
 import "."
 import "../../common/tokens.js" as Tokens
+import "../../common/i18n"
 import "dock.js" as Logic
 
 // One dock per screen: a full-width bottom layer surface of fixed height (it
@@ -39,7 +40,8 @@ PanelWindow {
 		// that closes them.
 		Region { item: view.menuOpen ? (HyprState.available ? view.menuBoxItem : view) : null }
 		Region { item: view.menuOpen && HyprState.available ? view.submenuBoxItem : null }
-		Region { item: view.keyboardWanted ? view.popupItem : null }
+		Region { item: view.keyboardWanted && !view.trayPopupOpen ? view.popupItem : null }
+		Region { item: view.trayPopupOpen ? view.trayPopupItem : null }
 		Region { item: view.previewOpen ? view.previewBoxItem : null }
 		Region { item: view.confirmOpen ? (HyprState.available ? view.confirmBoxItem : view) : null }
 	}
@@ -121,6 +123,9 @@ PanelWindow {
 		items: Dock.items
 		trayOnlyItems: Dock.trayOnly
 		showBackgroundApps: Settings.values["bloom-dock-show-background-apps"] !== false
+		showHiddenIcons: Settings.values["bloom-dock-show-hidden-icons"] === true
+		hiddenBackgroundIds: Settings.values["bloom-dock-hidden-background-paths"] || []
+		backgroundTrayItems: Dock.backgroundTrays
 		extraItems: DockExtras.items.map(e => Object.assign({}, e, { icon: Quickshell.iconPath(e.icon, true) }))
 		extrasPosition: Settings.values["bloom-dock-extras-position"]
 		workspaceCells: workspaces.item ? Logic.workspaceCells(workspaces.item.workspaces, workspaces.item.workspace?.id ?? 0) : []
@@ -150,6 +155,9 @@ PanelWindow {
 		onTraySecondary: key => Dock.traySecondary(key)
 		onTrayMenuRequested: (key, x, y) => Dock.trayMenu(key, win, Math.round(x), Math.round(y))
 		onTrayMenuEntry: (key, index) => Dock.trayMenuEntry(key, index)
+		// Bloom showActionError: a gone or menu-less icon says so.
+		onTrayPopupActivated: (key, x, y) => { if (Dock.trayActivate(key, win, Math.round(x), Math.round(y)) !== "ok") Dock.notify(I18n.t("dock.toast.actionFailed")); }
+		onTrayPopupMenu: (key, x, y) => { if (Dock.trayMenu(key, win, Math.round(x), Math.round(y)) !== "ok") Dock.notify(I18n.t("dock.toast.actionFailed")); }
 		toastMessage: Dock.toast
 		toastSerial: Dock.toastSerial
 		// QML signal arguments can arrive as a Qt list rather than a JS Array.

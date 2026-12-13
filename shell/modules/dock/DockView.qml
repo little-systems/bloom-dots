@@ -33,6 +33,14 @@ Item {
 	property var trayOnlyItems: []
 	// bloom-dock-show-background-apps.
 	property bool showBackgroundApps: true
+	// Bloom's hidden tray (bloom-dock-show-hidden-icons) and the apps kept out
+	// of the dock while in the background (bloom-dock-hidden-background-paths).
+	property bool showHiddenIcons: false
+	property var hiddenBackgroundIds: []
+	// Background apps' tray icons ({ id, trays: [{ key, title, hasMenu }] }).
+	property var backgroundTrayItems: []
+	readonly property var _hidden: ({ icons: root.showHiddenIcons, ids: root.hiddenBackgroundIds })
+	readonly property var hiddenTrayIcons: Dock.hiddenTrayIcons(root.items, root.backgroundTrayItems, root.trayOnlyItems, root.showBackgroundApps, root._hidden)
 	property var workspaceCells: []
 	property var menuTarget: id => ({ kind: "background" })
 	property var apps: []
@@ -67,6 +75,9 @@ Item {
 	signal previewFocus(string address)
 	signal previewClose(string address)
 	signal extraActivated(string key)
+	// A hidden tray popup icon: left click and right click.
+	signal trayPopupActivated(string key, real x, real y)
+	signal trayPopupMenu(string key, real x, real y)
 	signal emptyTrashConfirmed()
 	signal trayActivated(string key, real x, real y)
 	signal traySecondary(string key)
@@ -74,14 +85,17 @@ Item {
 	// An entry of a tray icon's menu, chosen under "App options".
 	signal trayMenuEntry(string key, int index)
 
-	readonly property bool keyboardWanted: popup.opened
-	readonly property bool grabWanted: menu.opened || popup.opened || confirm.opened
+	readonly property bool keyboardWanted: popup.opened || trayPopup.opened
+	readonly property bool grabWanted: menu.opened || popup.opened || trayPopup.opened || confirm.opened
 	readonly property Item menuItem: menu
 	readonly property bool menuOpen: menu.opened
 	readonly property Item menuBoxItem: menu.boxItem
 	readonly property Item submenuBoxItem: menu.submenuBoxItem
 	readonly property Item popupItem: popup
 	readonly property Item popupCardItem: popup.cardItem
+	readonly property Item trayPopupItem: trayPopup
+	readonly property Item trayPopupCardItem: trayPopup.cardItem
+	readonly property bool trayPopupOpen: trayPopup.opened
 	// The dock window draws the menu's and Add App's shadows from an unblurred
 	// layer (DockShadows.qml), so Hyprland's blur never ends in a band on them.
 	property bool externalShadows: false
@@ -94,7 +108,7 @@ Item {
 		return item ? Preview.candidates(item, root.previewSources) : [];
 	}
 	readonly property bool previewOpen: root._previewId !== "" && root.previewCandidates.length > 0
-		&& !menu.opened && !popup.opened && root._dragKey === "" && !root.hidden && root.previewEnabled
+		&& !menu.opened && !popup.opened && !trayPopup.opened && root._dragKey === "" && !root.hidden && root.previewEnabled
 	property string _previewId: ""
 	property string _previewHoverId: ""
 	property var _previewAnchor: null
@@ -136,10 +150,39 @@ Item {
 	onPreviewEnabledChanged: if (!root.previewEnabled) root._cancelPreview()
 	onPreviewCandidatesChanged: root._placePreview()
 	onUiScaleChanged: root._placePreview()
-	onHiddenChanged: if (root.hidden) root._cancelPreview()
+	onHiddenChanged: if (root.hidden) { root._cancelPreview(); trayPopup.close(); }
 
-	function openAddApp() { menu.close(); confirm.opened = false; popup.open(); }
-	function closeMenus() { menu.close(); popup.close(); confirm.opened = false; root._cancelPreview(); }
+	function openAddApp() { menu.close(); trayPopup.close(); confirm.opened = false; popup.open(); }
+	function closeMenus() { menu.close(); popup.close(); trayPopup.close(); confirm.opened = false; root._cancelPreview(); }
+	function toggleTrayPopup() {
+		if (trayPopup.opened) {
+			trayPopup.close();
+			return;
+		}
+		menu.close();
+		popup.close();
+		confirm.opened = false;
+		root._cancelPreview();
+		root._placeTrayPopup();
+		trayPopup.open();
+	}
+	// Bloom: right-aligned to the toggle, inside the dock's rounded shoulders.
+	function _placeTrayPopup() {
+		let toggle = null;
+		for (let i = 0; i < slotRepeater.count; i++) {
+			const slot = slotRepeater.itemAt(i);
+			if (slot && slot.key === Dock.trayToggleKey) toggle = slot;
+		}
+		const right = toggle ? toggle.mapToItem(stage, toggle.width, 0).x : pillArea.x + pillArea.width;
+		const placed = Dock.trayPopupLayout(root.hiddenTrayIcons.length, right, pillArea.x, pillArea.x + pillArea.width, stage.width);
+		trayPopup.x = placed.left;
+		trayPopup.width = placed.width;
+		trayPopup.columns = placed.columns;
+	}
+	onHiddenTrayIconsChanged: if (trayPopup.opened) Qt.callLater(root._placeTrayPopup)
+	// Bloom closes it when the button goes, the dock hides, or a drag or another menu starts.
+	onShowHiddenIconsChanged: if (!root.showHiddenIcons) trayPopup.close()
+	on_DragKeyChanged: if (root._dragKey !== "") trayPopup.close()
 	function confirmEmptyTrash() { root.closeMenus(); confirm.opened = true; }
 	function _insideFloating(scenePos) {
 		if (menu.containsScenePoint(scenePos.x, scenePos.y))
@@ -147,6 +190,11 @@ Item {
 		if (confirm.opened) {
 			const c = confirm.mapFromItem(null, scenePos.x, scenePos.y);
 			return c.x >= 0 && c.y >= 0 && c.x < confirm.width && c.y < confirm.height;
+		}
+		if (trayPopup.opened) {
+			const t = trayPopup.mapFromItem(null, scenePos.x, scenePos.y);
+			if (t.x >= 0 && t.y >= 0 && t.x < trayPopup.width && t.y < trayPopup.height)
+				return true;
 		}
 		if (!popup.opened)
 			return false;
@@ -157,9 +205,12 @@ Item {
 	function _openMenu(id, target, x, y) {
 		root._cancelPreview();
 		popup.close();
+		trayPopup.close();
 		menu.forId = id;
 		// A key the loaded catalog lacks keeps dock.js's English text.
-		menu.entries = Dock.menuFor(target, (key, english, params) => {
+		const context = { showHiddenIcons: root.showHiddenIcons, hiddenBackgroundCount: root.hiddenBackgroundIds.length,
+			hiddenInBackground: root.hiddenBackgroundIds.indexOf(String(id).toLowerCase()) >= 0 };
+		menu.entries = Dock.menuFor(Object.assign({}, target, context), (key, english, params) => {
 			const text = I18n.t(key, params);
 			return text === key ? Dock.fillEnglish(english, params) : text;
 		});
@@ -318,7 +369,7 @@ Item {
 		const ordered = root._dragOrder.length > 0
 			? Object.assign({}, root.items, { [root._dragPinned ? "pinned" : "unpinned"]: root._dragOrder.map(id => (root._dragPinned ? root.items.pinned : root.items.unpinned).find(i => i.id === id)).filter(Boolean) })
 			: root.items;
-		const next = Dock.slots(ordered, root.separatorEnabled, root.workspaceCells, root.extraItems, root.extrasPosition, root.trayOnlyItems, root.showBackgroundApps);
+		const next = Dock.slots(ordered, root.separatorEnabled, root.workspaceCells, root.extraItems, root.extrasPosition, root.trayOnlyItems, root.showBackgroundApps, root._hidden);
 		const byKey = {};
 		for (const s of next)
 			byKey[s.key] = s;
@@ -387,6 +438,7 @@ Item {
 	onExtrasPositionChanged: root._sync()
 	onTrayOnlyItemsChanged: root._sync()
 	onShowBackgroundAppsChanged: root._sync()
+	on_HiddenChanged: root._sync()
 	onWorkspaceCellsChanged: root._sync()
 	onSeparatorEnabledChanged: root._sync()
 	Component.onCompleted: root._sync()
@@ -551,8 +603,10 @@ Item {
 						DockIcon {
 							id: icon
 							anchors.fill: parent
-							visible: slot.kind === "app" || slot.kind === "tray"
-							name: slot.name
+							visible: slot.kind === "app" || slot.kind === "tray" || slot.kind === "trayToggle"
+							name: slot.kind === "trayToggle" ? I18n.t("dock.tray.title") : slot.name
+							glyph: slot.kind === "trayToggle" ? "chevron-up" : ""
+							glyphRotation: slot.kind === "trayToggle" && trayPopup.opened ? 180 : 0
 							appId: slot.key
 							iconSource: slot.icon
 							windows: slot.windows
@@ -569,13 +623,17 @@ Item {
 							tooltipText: root.tooltipText
 							tooltipBorder: root.tooltipBorder
 							onClicked: {
-								if (slot.kind === "tray") {
+								if (slot.kind === "trayToggle") root.toggleTrayPopup();
+								else if (slot.kind === "tray") {
 									const p = slot.mapToItem(null, slot.width / 2, slot.height / 2);
 									root.trayActivated(slot.key.slice(5), p.x, p.y);
 								} else root.activated(slot.key);
 							}
 							onMiddleClicked: if (slot.kind === "tray") root.traySecondary(slot.key.slice(5)); else root.newInstance(slot.key)
-							onHoveredChanged: if (icon.hovered) root._beginPreview(slot.key, slot); else root._leavePreview(slot.key)
+							onHoveredChanged: if (slot.kind === "trayToggle") return; else if (icon.hovered) root._beginPreview(slot.key, slot); else root._leavePreview(slot.key)
+							Accessible.role: slot.kind === "trayToggle" ? Accessible.Button : Accessible.NoRole
+							Accessible.name: slot.kind === "trayToggle" ? I18n.t("dock.tray.title") : ""
+							Accessible.onPressAction: if (slot.kind === "trayToggle") root.toggleTrayPopup()
 						}
 						DockExtraIcon {
 							anchors.fill: parent
@@ -617,7 +675,7 @@ Item {
 					const p = pillArea.mapToItem(null, local.x, local.y);
 					for (let i = 0; i < slotRepeater.count; i++) {
 						const slot = slotRepeater.itemAt(i);
-						if (!slot || !slot.present || slot.kind === "divider") continue;
+						if (!slot || !slot.present || slot.kind === "divider" || slot.kind === "trayToggle") continue;
 						const hit = slot.mapFromItem(pillArea, local.x, local.y);
 						if (hit.x >= 0 && hit.x < slot.width && hit.y >= 0 && hit.y < slot.height) {
 							const target = slot.kind === "workspaces" ? { kind: "workspaces" } : root.menuTarget(slot.key);
@@ -671,6 +729,27 @@ Item {
 			background: root.bgExpanded
 			foreground: root.textColor
 			onConfirmed: root.emptyTrashConfirmed()
+		}
+
+		TrayPopup {
+			id: trayPopup
+			objectName: "tray-popup"
+			z: -1
+			y: pillArea.y + Tokens.dock.popup.tuck - height
+			maxHeight: Math.max(100, pillArea.y + Tokens.dock.popup.tuck - 46)
+			ownShadows: !root.externalShadows
+			icons: root.hiddenTrayIcons
+			bg: root.bgExpanded
+			border: root.border
+			textColor: root.textColor
+			textMuted: root.textMuted
+			groupBg: root.groupBg
+			light: root.light
+			tooltipBg: root.tooltipBg
+			tooltipText: root.tooltipText
+			tooltipBorder: root.tooltipBorder
+			onActivated: (key, x, y) => root.trayPopupActivated(key, x, y)
+			onMenuRequested: (key, x, y) => root.trayPopupMenu(key, x, y)
 		}
 
 		AddAppPopup {

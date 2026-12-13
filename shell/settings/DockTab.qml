@@ -68,6 +68,10 @@ Column {
 				SToggle { objectName: "backgroundApps"; accessibleName: I18n.t("ui.dockTab.showBackgroundApps"); theme: root.theme; checked: root._v["bloom-dock-show-background-apps"]; onToggled: value => root.set("bloom-dock-show-background-apps", value) }
 			}
 			SRow {
+				theme: root.theme; icon: "chevron-up"; label: I18n.t("settings.dock.showHiddenIcons"); desc: I18n.t("settings.dock.showHiddenIconsDesc")
+				SToggle { objectName: "hiddenIcons"; accessibleName: I18n.t("settings.dock.showHiddenIcons"); theme: root.theme; checked: root._v["bloom-dock-show-hidden-icons"]; onToggled: value => root.set("bloom-dock-show-hidden-icons", value) }
+			}
+			SRow {
 				theme: root.theme; icon: "circle"; label: I18n.t("settings.dock.iconOnly"); desc: I18n.t("settings.dock.iconOnlyDesc")
 				SToggle { accessibleName: I18n.t("settings.dock.iconOnly"); theme: root.theme; checked: root._v["bloom-dock-icon-only"]; onToggled: value => root.set("bloom-dock-icon-only", value) }
 			}
