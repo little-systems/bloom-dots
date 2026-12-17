@@ -379,3 +379,13 @@ physical hardware, a password-entry greeter, a UWSM login and real power loss.
   v1.1.0. The owner checked the new window features (float or tile all,
   floating sizes and places, Alt + Tab, the three-finger switcher, the grab
   handle) live on their machine.
+
+## Release gates for v1.3.0 (2026-12-17)
+
+- [CI at `db895a4`](https://github.com/little-systems/bloom-dots/actions/runs/50032543924)
+  passed all four groups (quick, qml, integration, cli).
+- [Fresh x86_64 Arch VM at `db895a4`](https://github.com/little-systems/bloom-dots/actions/runs/50032735568)
+  passed all 48 checks in `tests/vm/acceptance.sh` (`ACCEPTANCE_FAILURES=0`).
+  The separate blank disk passed the archinstall-style fresh install in
+  `tests/vm/chroot-install.sh` (`CHROOT_INSTALL=ok`).
+- No physical hardware, idle CPU or extended soak results are claimed.
