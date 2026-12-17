@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.3.0 (2026-12-17)
+
+Bloom 3.11 comes to Linux: a System panel on the Island, every agent session
+at a glance, a place for hidden tray icons, Italian, and Bloom's spring
+motion.
+
+### The Island
+- An optional System panel shows CPU, GPU, memory, disk and network use.
+  Turn it on with Settings > Notch > System; the Island's CPU, memory, disk
+  and network widgets then open it.
+- The agent activity counts every running session; click the count to list
+  them all. Results you haven't read wait in the side bubble, and an agent that
+  needs you keeps the Island until you look.
+- Hovering an Island control or activity shows what it is and its status.
+
+### The Dock
+- Settings > Dock > Show Hidden Tray Icons adds a button at the end of the
+  dock with the tray icons the dock doesn't show. Left-click one to open its
+  app, right-click for its menu.
+- Unpinned apps that only run in the background move there, and an app's
+  menu can keep it out of the dock while it has no window.
+
+### Motion
+- Bloom's spring motion is the default again: the Island, panels, dock,
+  popups and notifications morph and settle with the same springs as Bloom
+  for Windows. Set `"bloom-animation-style": "macos"` in settings.json for
+  the restrained style. Reduce Motion still skips movement.
+
+### Windows
+- Apps that hide to the tray, such as Spotify, tile again when Float or tile
+  all is turned off.
+- Settings opens as a floating window you can resize, and keeps that size
+  until you log out.
+
+### Languages and install
+- Italian, and Bloom's translations updated to Bloom 3.11.
+- `bloom install` runs on Arch Linux ARM (aarch64).
+
 ## 1.2.0 (2026-11-21)
 
 Window management for Bloom: float or tile every window at once, switch with
